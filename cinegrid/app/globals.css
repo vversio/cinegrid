@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
-/* Dark retro space: near-black ground, heat orange and cream, with ASCII scenery
+/* Dark retro space: plum-black ground and cream, with a little amber
+   to mark what is selected, and ASCII scenery
    around the content and never behind text. No blurs, filters or video. */
 :root {
   --black: #0b090c;
-  --orange: #ff7a2b;
+  --amber: #dd9a6e; /* selected and set states only */
+  --rose: #a5758a;
   --panel: #17111a;
   --cream: #fff0dc;
 
@@ -19,7 +21,7 @@
   html {
     background: var(--black);
     color-scheme: dark;
-    scrollbar-color: var(--orange) var(--black);
+    scrollbar-color: var(--rule) var(--black);
   }
   html:has(dialog[open]) {
     overflow: hidden;
@@ -76,12 +78,12 @@
   }
   .btn-solid,
   .btn-solid:hover:not(:disabled) {
-    background: var(--orange);
-    border-color: var(--orange);
+    background: var(--cream);
+    border-color: var(--cream);
     color: var(--black);
   }
   .btn-solid:hover:not(:disabled) {
-    background: #ff9a5c;
+    background: #fff;
   }
   .link {
     min-height: 32px;
@@ -122,7 +124,7 @@
     color: var(--paper);
   }
   .stars {
-    color: var(--orange);
+    color: #d9bfa4;
     display: inline-flex;
     letter-spacing: 1px;
     white-space: nowrap;
@@ -173,9 +175,6 @@
     font-stretch: 125%;
     letter-spacing: -0.03em;
   }
-  .header h1 span {
-    color: var(--orange);
-  }
   .filters {
     flex: 1;
     display: flex;
@@ -223,8 +222,8 @@
   }
   .select.is-set,
   .filters-toggle.is-set {
-    border-color: var(--orange);
-    color: var(--orange);
+    border-color: var(--amber);
+    color: var(--amber);
   }
   .account {
     display: flex;
@@ -242,15 +241,34 @@
     --cover: 212px;
     --cover-top: 84px;
     --orbit: 510px;
+    /* Eased pointer position, -1 to 1 */
+    --px: 0;
+    --py: 0;
     position: relative;
     overflow: hidden;
-    background: radial-gradient(70% 90% at 78% 20%, #2c0d33, transparent) #0b090c;
+    background: radial-gradient(70% 90% at 78% 20%, #211026, transparent) #0b090c;
   }
-  .system-sky {
+  .sky,
+  .sky > * {
     position: absolute;
     inset: 0;
+  }
+  .sky-still {
     /* Gone before the title starts */
     mask-image: linear-gradient(#000 50%, transparent 76%);
+    transition: opacity 1.2s ease;
+  }
+  .sky-live {
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .sky.is-live .sky-still {
+    opacity: 0;
+  }
+  .sky.is-live .sky-live {
+    opacity: 1;
   }
   .system-lines,
   .system-nodes {
@@ -258,10 +276,12 @@
     inset: 0 0 auto;
     width: 100%;
     height: var(--orbit);
+    /* Lines sit deeper than the covers, so they shift less */
+    transform: translate(calc(var(--px) * -8px), calc(var(--py) * -5px));
   }
   .system-lines {
     fill: none;
-    stroke: rgb(255 240 220 / 0.75);
+    stroke: rgb(255 240 220 / 0.4);
   }
   .system-lines > * {
     vector-effect: non-scaling-stroke;
@@ -297,11 +317,11 @@
   .node.is-current::after {
     content: '';
     position: absolute;
-    inset: -70px;
+    inset: -48px;
     background:
-      radial-gradient(closest-side, #fff, transparent) center / 4px 100% no-repeat,
-      radial-gradient(closest-side, #fff, transparent) center / 100% 4px no-repeat,
-      radial-gradient(closest-side, rgb(255 122 43 / 0.9), transparent) center / 76px 76px no-repeat;
+      radial-gradient(closest-side, rgb(255 255 255 / 0.8), transparent) center / 3px 100% no-repeat,
+      radial-gradient(closest-side, rgb(255 255 255 / 0.8), transparent) center / 100% 3px no-repeat,
+      radial-gradient(closest-side, rgb(221 154 110 / 0.55), transparent) center / 60px 60px no-repeat;
     pointer-events: none;
   }
 
@@ -311,6 +331,7 @@
     height: calc(var(--cover) * 1.5);
     margin-top: var(--cover-top);
     perspective: 1000px;
+    perspective-origin: calc(50% + var(--px) * 22%) calc(50% + var(--py) * 24%);
     touch-action: pan-y;
     user-select: none;
   }
@@ -339,10 +360,11 @@
     transition: none;
   }
   .cover.is-front {
-    outline: 3px solid var(--orange);
+    outline: 2px solid var(--cream);
+    box-shadow: 0 0 60px 10px rgb(11 9 12 / 0.85);
   }
   .cover.is-front:focus-visible {
-    outline-color: #fff;
+    outline: 4px solid #fff;
   }
   .cover.is-empty {
     display: grid;
@@ -358,6 +380,7 @@
   }
   .nameplate {
     position: relative;
+    z-index: 2; /* above the front cover's shadow */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -426,7 +449,6 @@
     font-stretch: 125%;
     letter-spacing: -0.05em;
     line-height: 0.9;
-    color: var(--orange);
   }
   .totals dl {
     display: flex;
@@ -457,12 +479,13 @@
   }
   .genres button:hover,
   .genres button[aria-pressed='true'] {
-    color: var(--orange);
+    color: var(--amber);
   }
   .genre-bar {
     display: block;
     height: 8px;
-    background: linear-gradient(90deg, #b3204f, var(--orange));
+    background: var(--rose);
+    transition: background 0.2s ease;
   }
 
   .daymap-head {
@@ -507,11 +530,17 @@
     position: absolute;
     inset: 8%;
     border-radius: 50%;
-    background: var(--orange);
-    transition: scale 0.15s ease;
+    background: var(--rose);
+    transition:
+      scale 0.2s ease,
+      opacity 0.2s ease;
   }
   .day.is-double::before {
     inset: -10%;
+  }
+  .day.is-dim::before {
+    opacity: 0.28;
+    scale: 0.6;
   }
   .day:hover::before,
   .day[aria-pressed='true']::before {
@@ -544,7 +573,7 @@
     width: 56px;
     height: 56px;
     translate: -50% -50%;
-    background: radial-gradient(closest-side, rgb(255 122 43 / 0.75), transparent);
+    background: radial-gradient(closest-side, rgb(221 154 110 / 0.5), transparent);
   }
   .daymap-caption {
     display: flex;
@@ -576,7 +605,7 @@
     line-height: 1.1;
   }
   .library-head h2 span {
-    color: var(--orange);
+    color: var(--quiet);
   }
   .library-options {
     display: flex;
@@ -604,9 +633,11 @@
     border-radius: 6px;
     background: var(--panel);
     outline: 1px solid rgb(255 240 220 / 0.18);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .poster-art:hover {
-    outline: 3px solid var(--orange);
+    outline: 2px solid var(--cream);
+    transform: translateY(-6px);
   }
   .poster h3 {
     margin-top: 12px;
@@ -645,7 +676,7 @@
     background: var(--panel);
   }
   .index button:hover strong {
-    color: var(--orange);
+    color: var(--amber);
   }
   .empty {
     display: grid;
@@ -730,7 +761,7 @@
   .form .check input {
     width: 20px;
     height: 20px;
-    accent-color: var(--orange);
+    accent-color: var(--amber);
   }
   .form-row {
     display: grid;
@@ -756,7 +787,7 @@
     text-align: left;
   }
   .results button:hover {
-    color: var(--orange);
+    color: var(--amber);
   }
   .picked {
     display: flex;
@@ -900,7 +931,7 @@
       --cover-top: 82px;
       --orbit: 350px;
     }
-    .system-sky .art {
+    .sky .art {
       object-position: 92% 0;
     }
     .nameplate {

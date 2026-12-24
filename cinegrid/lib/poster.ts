@@ -28,10 +28,10 @@ export async function downloadPoster(movie: WatchedMovie) {
     const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
     ctx.drawImage(img, (W - w) / 2, (ART_H - h) * 0.25, w, h);
   }
-  ctx.fillStyle = '#ff7a2b';
+  ctx.fillStyle = '#e6d3c3';
   ctx.fillRect(0, ART_H, W, H - ART_H);
 
-  // The art crumbles into the orange
+  // The art crumbles into the caption
   for (let row = 0; row < 14; row++) {
     for (let col = 0; col < W / 12; col++) {
       const size = 6.6 * (1 - row / 14) - noise(row * 97 + col) * 2;

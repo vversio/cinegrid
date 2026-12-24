@@ -13,24 +13,25 @@ export interface Grid {
   lum: Float32Array;
 }
 
-const RAMP = ' .,:;+i1tfLCG08@';
-const LEVELS = RAMP.length;
+export const RAMP = ' .,:;+i1tfLCG08@';
+export const GLYPH_LEVELS = RAMP.length;
 const TILE_W = 8;
 const TILE_H = 13;
 
-const THERMAL = [
-  [9, 7, 11],
-  [44, 13, 51],
-  [143, 21, 70],
-  [232, 67, 42],
-  [255, 138, 52],
-  [255, 226, 176],
+/** Dark to bright: plum through dusty rose to cream. */
+export const PALETTE = [
+  [11, 9, 12],
+  [42, 24, 50],
+  [88, 50, 84],
+  [142, 90, 110],
+  [198, 154, 148],
+  [242, 224, 204],
 ];
 
-function thermal(t: number, dim = 1): string {
-  const x = Math.min(0.9999, Math.max(0, t)) * (THERMAL.length - 1);
+function shade(t: number, dim = 1): string {
+  const x = Math.min(0.9999, Math.max(0, t)) * (PALETTE.length - 1);
   const i = Math.floor(x);
-  const [a, b] = [THERMAL[i], THERMAL[i + 1]];
+  const [a, b] = [PALETTE[i], PALETTE[i + 1]];
   return `rgb(${a.map((v, k) => Math.round((v + (b[k] - v) * (x - i)) * dim)).join(',')})`;
 }
 
@@ -39,20 +40,20 @@ let tiles: HTMLCanvasElement | undefined;
 function getTiles(): HTMLCanvasElement {
   if (tiles) return tiles;
   tiles = document.createElement('canvas');
-  tiles.width = TILE_W * LEVELS;
+  tiles.width = TILE_W * GLYPH_LEVELS;
   tiles.height = TILE_H;
   const ctx = tiles.getContext('2d')!;
   ctx.font = '700 12px ui-monospace, Menlo, Consolas, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let i = 1; i < LEVELS; i++) {
-    const t = i / (LEVELS - 1);
+  for (let i = 1; i < GLYPH_LEVELS; i++) {
+    const t = i / (GLYPH_LEVELS - 1);
     // Faint marks stay on clear ground, brighter ones glow a little
     if (t > 0.35) {
-      ctx.fillStyle = thermal(t * 0.8, 0.42);
+      ctx.fillStyle = shade(t * 0.8, 0.42);
       ctx.fillRect(i * TILE_W, 0, TILE_W, TILE_H);
     }
-    ctx.fillStyle = thermal(0.22 + t * 0.74);
+    ctx.fillStyle = shade(0.22 + t * 0.74);
     ctx.fillText(RAMP[i], i * TILE_W + TILE_W / 2, TILE_H / 2 + 0.5);
   }
   return tiles;
@@ -65,7 +66,7 @@ export function paint(canvas: HTMLCanvasElement, { cols, rows, lum }: Grid) {
   const strip = getTiles();
   for (let y = 0, i = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++, i++) {
-      const level = Math.round(lum[i] * (LEVELS - 1));
+      const level = Math.round(lum[i] * (GLYPH_LEVELS - 1));
       if (level > 0) {
         ctx.drawImage(strip, level * TILE_W, 0, TILE_W, TILE_H, x * TILE_W, y * TILE_H, TILE_W, TILE_H);
       }
