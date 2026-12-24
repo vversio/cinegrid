@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { PatternArt } from '@/components/Art';
 import Poster from '@/components/Poster';
+import Sky from '@/components/Sky';
 import Stars from '@/components/Stars';
-import { space } from '@/lib/glyphs';
+import { useDepth } from '@/hooks/useDepth';
 import { cn, formatWatchedDate } from '@/lib/utils';
 import type { WatchedMovie } from '@/lib/types';
 
@@ -47,6 +47,8 @@ export default function Carousel({ favorites, isLoading, onOpen, onRate }: Carou
 
   const drag = useRef<{ x: number; from: number; step: number } | null>(null);
   const didDrag = useRef(false);
+  const section = useRef<HTMLElement>(null);
+  const motion = useDepth(section, position);
 
   const count = favorites.length;
   const loops = count >= MIN_TO_LOOP;
@@ -105,6 +107,7 @@ export default function Carousel({ favorites, isLoading, onOpen, onRate }: Carou
 
   return (
     <section
+      ref={section}
       className="system"
       aria-label="Favorites"
       onMouseEnter={() => setIsHeld(true)}
@@ -112,9 +115,7 @@ export default function Carousel({ favorites, isLoading, onOpen, onRate }: Carou
       onFocus={() => setIsHeld(true)}
       onBlur={() => setIsHeld(false)}
     >
-      <div className="system-sky">
-        <PatternArt cols={186} ratio={0.42} pattern={space} />
-      </div>
+      <Sky motion={motion} />
       <svg className="system-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         <path d={`M${ORBIT[0]} Q${ORBIT[1]} ${ORBIT[2]}`} />
         <path d="M-4,78 Q46,44 104,-6" />
@@ -170,7 +171,7 @@ export default function Carousel({ favorites, isLoading, onOpen, onRate }: Carou
               onClick={() => (isFront ? onOpen(movie) : goTo(current + offset))}
               className={cn('cover', isFront && 'is-front')}
               style={{
-                transform: `translateX(${side * (near * 78 + Math.max(0, distance - 1) * 52)}%) translateZ(${near * -110}px) rotateY(${side * near * -44}deg)`,
+                transform: `translateX(${side * (near * 78 + Math.max(0, distance - 1) * 52)}%) translateZ(${near * -110}px) rotateY(${side * near * -44}deg)${isFront ? ' rotateX(calc(var(--py) * -7deg)) rotateY(calc(var(--px) * 9deg))' : ''}`,
                 opacity: distance > SIDE_COVERS + 0.5 ? 0 : 1,
                 zIndex: 50 - Math.round(distance * 2),
               }}

@@ -37,6 +37,10 @@ export default function Stats({ movies, activeGenre, onGenre, onOpen }: StatsPro
     if (el) el.scrollLeft = (selectedCol / WEEKS) * el.scrollWidth - el.clientWidth * 0.7;
   }, [year]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Pointing at a genre picks its days out of the map
+  const [hoverGenre, setHoverGenre] = useState<string | null>(null);
+  const litGenre = hoverGenre ?? activeGenre;
+
   const yearIndex = years.indexOf(year);
   const stepYear = (by: number) => {
     setPickedYear(years[yearIndex + by]);
@@ -115,7 +119,11 @@ export default function Stats({ movies, activeGenre, onGenre, onOpen }: StatsPro
                     aria-label={`${formatWatchedDate(day.date)}: ${day.movies.map((m) => m.title).join(', ')}`}
                     title={day.movies.map((m) => m.title).join(', ')}
                     aria-pressed={day === selected}
-                    className={cn('day', day.movies.length > 1 && 'is-double')}
+                    className={cn(
+                      'day',
+                      day.movies.length > 1 && 'is-double',
+                      litGenre && !day.movies.some((m) => m.genre === litGenre) && 'is-dim',
+                    )}
                     style={{ gridColumn: day.col + 1, gridRow: day.row + 1 }}
                     onClick={() => setPickedDate(day.date)}
                   />
@@ -155,6 +163,8 @@ export default function Stats({ movies, activeGenre, onGenre, onOpen }: StatsPro
                   type="button"
                   aria-pressed={isActive}
                   title={isActive ? 'Show every genre' : `Show only ${genre}`}
+                  onPointerEnter={() => setHoverGenre(genre)}
+                  onPointerLeave={() => setHoverGenre(null)}
                   onClick={() => onGenre(isActive ? null : genre)}
                 >
                   <span className="truncate">{genre}</span>
