@@ -1,7 +1,6 @@
-import { loadPoster, noise, paint, plotText } from './glyphs';
-import type { ArtPrefs } from './prefs';
+import { noise } from './glyphs';
 import type { WatchedMovie } from './types';
-import { formatWatchedDate } from './utils';
+import { formatWatchedDate, posterSrc } from './utils';
 
 const W = 1080;
 const H = 1920;
@@ -9,7 +8,7 @@ const ART_H = 1340;
 const M = 56;
 
 /** Draws a 1080 by 1920 screening poster for one title and downloads it. */
-export async function downloadPoster(movie: WatchedMovie, { mode, ink }: ArtPrefs) {
+export async function downloadPoster(movie: WatchedMovie) {
   await document.fonts.ready;
   const family = getComputedStyle(document.body).fontFamily;
   const canvas = document.createElement('canvas');
@@ -17,16 +16,18 @@ export async function downloadPoster(movie: WatchedMovie, { mode, ink }: ArtPref
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  const ratio = ART_H / W;
-  const grid = movie.poster_path
-    ? await loadPoster(movie.poster_path, 120, ratio, mode)
-    : plotText(movie.title.slice(0, 1).toUpperCase(), 120, ratio, mode);
-  const art = document.createElement('canvas');
-  paint(art, grid, mode, grid.color ? ink : 'thermal');
-
   ctx.fillStyle = '#0b090c';
   ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(art, 0, 0, W, ART_H);
+  if (movie.poster_path) {
+    // Through the site's own image route, so the canvas may be exported
+    const img = new Image();
+    img.src = `/_next/image?url=${encodeURIComponent(posterSrc(movie.poster_path))}&w=640&q=75`;
+    await img.decode();
+    // Cover crop, biased to the top where faces usually are
+    const scale = Math.max(W / img.naturalWidth, ART_H / img.naturalHeight);
+    const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+    ctx.drawImage(img, (W - w) / 2, (ART_H - h) * 0.25, w, h);
+  }
   ctx.fillStyle = '#ff7a2b';
   ctx.fillRect(0, ART_H, W, H - ART_H);
 

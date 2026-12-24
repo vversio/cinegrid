@@ -1,20 +1,15 @@
 'use client';
 
-import { memo, useEffect, useRef, useState } from 'react';
-import { PosterArt } from '@/components/Art';
+import { memo, useState } from 'react';
+import Poster from '@/components/Poster';
 import Stars from '@/components/Stars';
-import type { FilterState, MediaFilter, SortOption } from '@/hooks/useFilters';
-import { setArtPrefs, useArtPrefs } from '@/lib/prefs';
-import { cn, formatWatchedDate } from '@/lib/utils';
+import { formatWatchedDate } from '@/lib/utils';
 import type { WatchedMovie } from '@/lib/types';
 
 interface LibraryProps {
   movies: WatchedMovie[];
   status: 'loading' | 'ready' | 'error';
-  filterState: FilterState;
-  genres: string[];
   hasActiveFilters: boolean;
-  updateFilters: (updates: Partial<FilterState>) => void;
   clearFilters: () => void;
   onOpen: (movie: WatchedMovie) => void;
   onRandom: () => void;
@@ -30,10 +25,7 @@ type View = 'posters' | 'index';
 export default function Library({
   movies,
   status,
-  filterState,
-  genres,
   hasActiveFilters,
-  updateFilters,
   clearFilters,
   onOpen,
   onRandom,
@@ -43,13 +35,12 @@ export default function Library({
   onDelete,
 }: LibraryProps) {
   const [view, setView] = useState<View>('posters');
-  const { mode, ink } = useArtPrefs();
 
   return (
     <section className="library" id="log" aria-labelledby="log-title">
       <div className="library-head">
         <h2 id="log-title">
-          The log <span>{status === 'ready' && movies.length}</span>
+          {hasActiveFilters ? 'Filtered' : 'Recently watched'} <span>{status === 'ready' && movies.length}</span>
         </h2>
         <div className="library-options">
           <Segment
@@ -61,81 +52,10 @@ export default function Library({
             ]}
             onChange={setView}
           />
-          <Segment
-            label="Drawn in"
-            value={mode}
-            options={[
-              ['ascii', 'ASCII'],
-              ['dots', 'Dots'],
-            ]}
-            onChange={(next) => setArtPrefs({ mode: next })}
-          />
-          <Segment
-            label="Color"
-            value={ink}
-            options={[
-              ['thermal', 'Heat'],
-              ['source', 'Original'],
-            ]}
-            onChange={(next) => setArtPrefs({ ink: next })}
-          />
-          <button type="button" className="btn btn-solid" onClick={onRandom} disabled={movies.length === 0}>
+          <button type="button" className="btn" onClick={onRandom} disabled={movies.length === 0}>
             Pick one for me
           </button>
-          {onAdd && (
-            <button type="button" className="btn" onClick={onAdd}>
-              Log a title
-            </button>
-          )}
         </div>
-      </div>
-
-      <div className="filters">
-        <SearchField value={filterState.search} onChange={(search) => updateFilters({ search })} />
-        <Select
-          label="Sort"
-          value={filterState.sort}
-          onChange={(sort) => updateFilters({ sort: sort as SortOption })}
-          options={[
-            ['recent', 'Newest first'],
-            ['oldest', 'Oldest first'],
-            ['rating-desc', 'Highest rated'],
-            ['title-asc', 'Title A to Z'],
-            ['title-desc', 'Title Z to A'],
-          ]}
-        />
-        <Select
-          label="Type"
-          value={filterState.mediaType}
-          onChange={(type) => updateFilters({ mediaType: type as MediaFilter })}
-          options={[
-            ['all', 'All'],
-            ['movie', 'Movies'],
-            ['series', 'Series'],
-          ]}
-        />
-        <Select
-          label="Genre"
-          value={filterState.genres[0] ?? ''}
-          onChange={(genre) => updateFilters({ genres: genre ? [genre] : [] })}
-          options={[['', 'All'], ...genres.map((g): [string, string] => [g, g])]}
-        />
-        <Select
-          label="Rating"
-          value={filterState.minRating?.toString() ?? ''}
-          onChange={(rating) => updateFilters({ minRating: rating ? Number(rating) : null })}
-          options={[
-            ['', 'Any'],
-            ['5', '5 stars'],
-            ['4', '4 and up'],
-            ['3', '3 and up'],
-            ['2', '2 and up'],
-            ['1', '1 and up'],
-          ]}
-        />
-        <button type="button" className="btn" onClick={clearFilters} disabled={!hasActiveFilters}>
-          Clear
-        </button>
       </div>
 
       {status === 'error' ? (
@@ -160,7 +80,7 @@ export default function Library({
       ) : view === 'posters' ? (
         <ul className="posters">
           {movies.map((movie) => (
-            <Poster
+            <Card
               key={movie.id}
               movie={movie}
               onOpen={onOpen}
@@ -189,13 +109,13 @@ export default function Library({
   );
 }
 
-type PosterProps = { movie: WatchedMovie } & Pick<LibraryProps, 'onOpen' | 'onRate' | 'onFavorite' | 'onDelete'>;
+type CardProps = { movie: WatchedMovie } & Pick<LibraryProps, 'onOpen' | 'onRate' | 'onFavorite' | 'onDelete'>;
 
-const Poster = memo(function Poster({ movie, onOpen, onRate, onFavorite, onDelete }: PosterProps) {
+const Card = memo(function Card({ movie, onOpen, onRate, onFavorite, onDelete }: CardProps) {
   return (
     <li className="poster">
       <button type="button" className="poster-art" aria-label={`Open ${movie.title}`} onClick={() => onOpen(movie)}>
-        <PosterArt path={movie.poster_path} title={movie.title} />
+        <Poster path={movie.poster_path} title={movie.title} sizes="(max-width: 767px) 46vw, 190px" />
       </button>
       <h3 title={movie.title}>{movie.title}</h3>
       <p>
@@ -241,58 +161,5 @@ function Segment<T extends string>({
         </button>
       ))}
     </div>
-  );
-}
-
-function Select({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: [string, string][];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className={cn('select', value !== options[0][0] && 'is-set')}>
-      <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const ref = useRef<HTMLInputElement>(null);
-
-  // "/" jumps to search from anywhere that is not already a text field
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey) return;
-      if ((e.target as HTMLElement).closest('input, select, textarea, dialog')) return;
-      e.preventDefault();
-      ref.current?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
-  return (
-    <input
-      ref={ref}
-      type="search"
-      className="field"
-      aria-label="Search titles"
-      placeholder="Search titles (press /)"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
   );
 }
