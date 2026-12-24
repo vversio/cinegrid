@@ -3,34 +3,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Minimal Dark Theme - Neutral grays and whites */
+/* Liquid chrome: silver on black glass. Colour only ever comes from the
+   posters and the light dispersion in the background video. */
 :root {
-  /* Primary backgrounds */
-  --bg-primary: #0f0f0f;
-  --bg-secondary: #1a1a1a;
-  --bg-tertiary: #252525;
-  --bg-elevated: #2a2a2a;
-  
-  /* Text colors */
-  --text-primary: #ffffff;
-  --text-secondary: #a0a0a0;
-  --text-muted: #666666;
-  --text-disabled: #444444;
-  
-  /* Border colors */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-default: rgba(255, 255, 255, 0.12);
-  --border-hover: rgba(255, 255, 255, 0.18);
-  --border-focus: rgba(255, 255, 255, 0.25);
-  
-  /* Glass effects - transparent for GIF visibility */
-  --glass-bg: rgba(26, 26, 26, 0.6);
-  --glass-bg-solid: rgba(26, 26, 26, 0.75);
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-border-hover: rgba(255, 255, 255, 0.2);
-  
-  /* shadcn/ui overrides */
+  color-scheme: dark;
+
+  --bg-primary: #05070a;
+  --bg-secondary: #0d1015;
+  --bg-tertiary: #1a1f27;
+  --bg-elevated: #252c36;
+
+  --text-primary: #eef2f6;
+  --text-secondary: #a3aebb;
+  --text-muted: #7f8b99;
+
+  --border-subtle: rgba(214, 228, 244, 0.1);
+  --border-default: rgba(214, 228, 244, 0.16);
+  --border-hover: rgba(214, 228, 244, 0.32);
+  --border-focus: #dfe8f2;
+
+  /* Sky, horizon, ground: the three bands that make a gradient read as chrome */
+  --chrome: linear-gradient(180deg, #ffffff 0%, #dbe3eb 44%, #93a0ad 53%, #e6ecf2 72%, #c3cdd7 100%);
+  --chrome-edge: linear-gradient(135deg, rgba(255,255,255,0.75) 0%, rgba(190,206,224,0.2) 22%, rgba(190,206,224,0.08) 50%, rgba(190,206,224,0.18) 76%, rgba(255,255,255,0.5) 100%);
+  /* The dispersion seen in the background glass; used on the front poster only */
+  --prism: linear-gradient(120deg, #ffffff 0%, #9fb0c2 18%, #7be6ff 30%, #eef3f8 40%, #64707d 55%, #ff9edb 68%, #ffd59a 76%, #ffffff 86%, #8795a4 100%);
+
+  /* One spacing rhythm for the whole page */
+  --gutter: 12px;
+  --pad: 16px;
+
   --radius: 0.625rem;
+  --radius-sheet: 20px;
   --background: var(--bg-primary);
   --foreground: var(--text-primary);
   --card: var(--bg-secondary);
@@ -48,20 +51,21 @@
   --destructive: #dc2626;
   --border: var(--border-subtle);
   --input: var(--bg-tertiary);
-  --ring: rgba(255, 255, 255, 0.25);
-  
-  /* Chart colors - grayscale */
-  --chart-1: #ffffff;
-  --chart-2: #c0c0c0;
-  --chart-3: #909090;
-  --chart-4: #606060;
-  --chart-5: #404040;
+  --ring: rgba(214, 228, 244, 0.4);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+    --pad: 28px;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-poppins), 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: var(--font-saira), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-michroma), 'Eurostile Extended', var(--font-saira), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -95,8 +99,7 @@
   --color-border-subtle: var(--border-subtle);
   --color-border-default: var(--border-default);
   --color-border-hover: var(--border-hover);
-  --color-glass-bg: var(--glass-bg);
-  --color-glass-border: var(--glass-border);
+  --color-border-focus: var(--border-focus);
 }
 
 @layer base {
@@ -112,174 +115,169 @@
   }
 }
 
-/* Font utilities */
+@layer components {
+  /* Content column shared by the header, the deck and the sheet */
+  .shell {
+    width: 100%;
+    max-width: 1640px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
 
-.font-sans {
-  font-family: var(--font-sans);
-}
+  /* A lit rim, drawn as a masked gradient so it works over translucent fills */
+  .rim {
+    position: relative;
+  }
+  .rim::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--chrome-edge);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+    z-index: 1;
+  }
 
-/* Glass utility classes - OPTIMIZED: removed blur for performance, transparent for GIF visibility */
-@layer utilities {
+  /* The one large pane everything sits in. No backdrop blur: it covers a
+     playing video, and re-blurring that every frame is expensive. */
+  .glass-sheet {
+    border-radius: var(--radius-sheet);
+    background:
+      linear-gradient(180deg, rgba(222, 234, 248, 0.13) 0, rgba(222, 234, 248, 0.03) 90px, transparent 220px),
+      rgba(8, 11, 15, 0.8);
+  }
+
+  .glass-bar {
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, rgba(222, 234, 248, 0.16) 0%, rgba(222, 234, 248, 0.03) 48%, rgba(222, 234, 248, 0.08) 100%),
+      rgba(8, 11, 15, 0.72);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  .glass-pop {
+    border-radius: 14px;
+    background: linear-gradient(180deg, #1c222b 0%, #0f1318 60px);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  }
+
   .glass {
-    background: rgba(26, 26, 26, 0.6);
-    border: 1px solid var(--glass-border);
+    background: linear-gradient(180deg, rgba(38, 45, 55, 0.92), rgba(14, 18, 23, 0.92));
+    border: 1px solid var(--border-default);
   }
-  
-  .glass:hover {
-    border-color: var(--glass-border-hover);
+
+  .chrome-text {
+    font-family: var(--font-display);
+    color: #dce4ec;
+    background: var(--chrome);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
-  
-  .glass-solid {
-    background: rgba(26, 26, 26, 0.8);
-    border: 1px solid var(--glass-border);
+
+  /* Recessed control, used for every input and select */
+  .field {
+    height: 36px;
+    width: 100%;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(2, 4, 7, 0.55);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    color: var(--text-primary);
+    font-size: 14px;
+    transition: border-color 0.15s ease;
   }
-  
-  .glass-subtle {
-    background: rgba(26, 26, 26, 0.5);
+  .field:hover {
+    border-color: var(--border-hover);
   }
-  
-  .border-glass {
-    border-color: var(--glass-border);
+  .field::placeholder {
+    color: var(--text-muted);
   }
-  
-  .border-glass-hover {
-    border-color: var(--glass-border-hover);
+  .field-lg {
+    height: 44px;
+    border-radius: 12px;
+    padding-inline: 14px;
+    font-size: 16px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    border: 1px solid var(--border-default);
+    background: linear-gradient(180deg, rgba(222, 234, 248, 0.16), rgba(222, 234, 248, 0.04));
+    transition: border-color 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
+  }
+  .btn:hover {
+    border-color: var(--border-hover);
+    background-color: rgba(222, 234, 248, 0.08);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    flex: none;
+  }
+
+  /* Solid chrome: the primary action, and the selected state of a toggle */
+  .btn-chrome {
+    color: #0a0e13;
+    font-weight: 600;
+    border-color: rgba(255, 255, 255, 0.7);
+    background: linear-gradient(180deg, #ffffff 0%, #d3dce5 46%, #a7b4c1 54%, #e2e9f0 100%);
+  }
+  .btn-chrome:hover:not(:disabled) {
+    background: linear-gradient(180deg, #ffffff 0%, #d3dce5 46%, #a7b4c1 54%, #e2e9f0 100%);
+    filter: brightness(1.08);
+  }
+
+  .chrome-fill {
+    background: linear-gradient(180deg, #f6f9fc 0%, #aebac7 55%, #66727f 100%);
+  }
+
+  .shimmer {
+    background: linear-gradient(90deg, var(--bg-secondary) 0%, var(--bg-tertiary) 50%, var(--bg-secondary) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
   }
 }
 
-/* Typography scale */
-.h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-.h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.body {
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.caption {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-}
-
-.label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-/* Shimmer effect */
 @keyframes shimmer {
-  0% {
-    background-position: -200% 0;
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  100% {
-    background-position: 200% 0;
-  }
 }
 
-.shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--bg-secondary) 0%,
-    var(--bg-tertiary) 50%,
-    var(--bg-secondary) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-/* Focus ring for accessibility */
-.focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
-  --tw-ring-color: var(--ring);
-  --tw-ring-offset-color: var(--bg-primary);
-}
-
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--bg-tertiary);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--bg-elevated);
-}
-
-/* Hide scrollbar utility */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
-
-/* Subtle hover lift effect */
-.hover-lift {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.hover-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-/* Button base styles */
-.btn-primary {
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  font-weight: 600;
-  transition: opacity 0.2s ease;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-}
-
-.btn-secondary {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.btn-secondary:hover {
-  background: var(--bg-elevated);
-  border-color: var(--border-hover);
-}
-
-/* Card styles */
-.card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-}
-
-.card:hover {
-  border-color: var(--border-hover);
+* {
+  scrollbar-color: var(--bg-elevated) transparent;
 }

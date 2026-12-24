@@ -38,7 +38,7 @@ export default function FilterControls({
   layout = 'horizontal',
 }: FilterControlsProps) {
   const containerClass = cn(
-    layout === 'horizontal' ? 'flex items-center gap-2' : 'flex flex-col gap-2',
+    layout === 'horizontal' ? 'flex w-full max-w-[860px] items-center gap-2' : 'flex flex-col gap-3',
     className
   );
 
@@ -66,7 +66,7 @@ export default function FilterControls({
 
   // Genre options
   const genreOptions = [
-    { value: ALL_GENRES, label: 'All Genres' },
+    { value: ALL_GENRES, label: 'All' },
     ...availableGenres.map(genre => ({ value: genre, label: genre })),
   ];
 
@@ -86,8 +86,8 @@ export default function FilterControls({
       <SearchBar
         value={filterState.search}
         onChange={onSearchChange}
-        placeholder="Search..."
-        className={layout === 'vertical' ? 'w-full' : 'w-[120px]'}
+        placeholder="Search titles"
+        className={layout === 'vertical' ? 'w-full' : 'min-w-0 flex-1'}
       />
 
       {/* Sort */}
@@ -95,8 +95,8 @@ export default function FilterControls({
         value={filterState.sort}
         onValueChange={(v) => onSortChange(v as SortOption)}
         options={sortOptions}
-        placeholder="Sort"
-        className={layout === 'vertical' ? 'w-full' : 'w-[90px]'}
+        label="Sort"
+        className={layout === 'vertical' ? 'w-full' : 'w-[146px] shrink-0'}
       />
 
       {/* Media Type Filter */}
@@ -104,8 +104,8 @@ export default function FilterControls({
         value={filterState.mediaType}
         onValueChange={(v) => onMediaTypeChange(v as MediaFilter)}
         options={mediaTypeOptions}
-        placeholder="Type"
-        className={layout === 'vertical' ? 'w-full' : 'w-[75px]'}
+        label="Type"
+        className={layout === 'vertical' ? 'w-full' : 'w-[136px] shrink-0'}
       />
 
       {/* Genre Filter */}
@@ -114,8 +114,8 @@ export default function FilterControls({
           value={genreValue}
           onValueChange={(v) => onGenreChange(v === ALL_GENRES ? [] : [v])}
           options={genreOptions}
-          placeholder="Genre"
-          className={layout === 'vertical' ? 'w-full' : 'w-[90px]'}
+          label="Genre"
+          className={layout === 'vertical' ? 'w-full' : 'w-[158px] shrink-0'}
         />
       )}
 
@@ -124,21 +124,20 @@ export default function FilterControls({
         value={ratingValue}
         onValueChange={(v) => onMinRatingChange(v === ANY_RATING ? null : parseInt(v, 10))}
         options={ratingOptions}
-        placeholder="Rating"
-        className={layout === 'vertical' ? 'w-full' : 'w-[70px]'}
+        label="Rating"
+        className={layout === 'vertical' ? 'w-full' : 'w-[160px] shrink-0'}
       />
 
-      {/* Clear Filters Button */}
-      {hasActiveFilters && (
+      {/* Holds its space in the bar so the controls never shift */}
+      {(hasActiveFilters || layout === 'horizontal') && (
         <button
+          type="button"
           onClick={onClearFilters}
-          className={cn(
-            "flex items-center gap-1 px-2 py-1 text-xs text-text-secondary hover:text-text-primary transition-colors",
-            layout === 'vertical' && 'w-full justify-center'
-          )}
+          aria-label="Clear filters"
+          className={cn('btn', layout === 'horizontal' && '!w-9 shrink-0 !p-0', !hasActiveFilters && 'invisible')}
         >
-          <X size={12} />
-          Clear
+          <X size={15} />
+          {layout === 'vertical' && 'Clear filters'}
         </button>
       )}
     </div>

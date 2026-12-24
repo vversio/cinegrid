@@ -21,12 +21,13 @@ export default function SearchBar({
 
   // Debounce the onChange callback
   useEffect(() => {
+    if (localValue === value) return;
     const timer = setTimeout(() => {
       onChange(localValue);
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [localValue, onChange]);
+  }, [localValue, value, onChange]);
 
   // Sync with external value changes
   useEffect(() => {
@@ -41,23 +42,24 @@ export default function SearchBar({
   return (
     <div className={cn('relative', className)}>
       <Search
-        size={12}
-        className="absolute left-2 top-1/2 -translate-y-1/2 text-text-muted"
+        size={14}
+        className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
       />
       <input
         type="text"
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         placeholder={placeholder}
-        className="w-full pl-7 pr-6 py-1.5 rounded-md glass text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-border-focus transition-all"
+        aria-label={placeholder}
+        className="field pl-9 pr-8"
       />
       {localValue && (
         <button
           onClick={handleClear}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-bg-tertiary/50 transition-colors"
+          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-bg-tertiary/50 transition-colors"
           aria-label="Clear search"
         >
-          <X size={12} className="text-text-muted" />
+          <X size={14} className="text-text-muted" />
         </button>
       )}
     </div>

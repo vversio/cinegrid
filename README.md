@@ -6,9 +6,9 @@ A personal movie and series tracking application with analytics dashboard. Built
 
 - Track watched movies and TV series
 - Rate and mark favorites
-- Analytics dashboard with genre trends and statistics
+- Watching stats with monthly activity and clickable top genres
 - Search TMDB database to add new entries
-- Filmic Grain themed UI with GIF background
+- Liquid chrome and glass UI over a looping video background
 - Responsive design with mobile support
 
 ## Tech Stack
@@ -18,5 +18,4 @@ A personal movie and series tracking application with analytics dashboard. Built
 - **Styling**: Tailwind CSS 4
 - **State Management**: React Query (TanStack Query)
 - **Animations**: Framer Motion
-- **Charts**: Recharts
 - **Icons**: Lucide React

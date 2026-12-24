@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, memo } from 'react';
-import TmdbImage from '@/components/TmdbImage';
 import { Heart, Trash2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import TmdbImage from '@/components/TmdbImage';
 import StarRating from '@/components/StarRating';
+import { cn, formatWatchedDate } from '@/lib/utils';
 import type { WatchedMovie } from '@/lib/types';
 
 interface MovieCardProps {
@@ -14,16 +14,10 @@ interface MovieCardProps {
   onToggleFavorite?: (id: string) => void;
   onRatingChange?: (id: string, rating: number) => void;
   onViewDetails?: (movie: WatchedMovie) => void;
-  variant?: 'grid' | 'hero' | 'compact';
   priority?: boolean;
 }
 
-/**
- * PERFORMANCE OPTIMIZED:
- * - Wrapped in React.memo to prevent unnecessary re-renders
- * - Replaced framer-motion with CSS transitions (removes 100+ motion instances)
- * - Hover state still works via CSS :hover and group-hover
- */
+/** One log entry: poster on top, title, date and rating always readable below. */
 const MovieCard = memo(function MovieCard({
   movie,
   isAdmin = false,
@@ -31,181 +25,123 @@ const MovieCard = memo(function MovieCard({
   onToggleFavorite,
   onRatingChange,
   onViewDetails,
-  variant = 'grid',
   priority = false,
 }: MovieCardProps) {
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isFavoriting, setIsFavoriting] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
 
-  const handleDelete = async () => {
-    if (!onDelete || isDeleting) return;
+  const run = async (action?: (id: string) => void) => {
+    if (!action || isBusy) return;
+    setIsBusy(true);
+    try {
+      await action(movie.id);
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDelete = () => {
     if (!confirm('Remove this from your watched list?')) return;
-    
-    setIsDeleting(true);
-    try {
-      await onDelete(movie.id);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleToggleFavorite = async () => {
-    if (!onToggleFavorite || isFavoriting) return;
-    
-    setIsFavoriting(true);
-    try {
-      await onToggleFavorite(movie.id);
-    } finally {
-      setIsFavoriting(false);
-    }
-  };
-
-  const handleRatingChange = (rating: number) => {
-    if (onRatingChange) {
-      onRatingChange(movie.id, rating);
-    }
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    const target = e.target as HTMLElement;
-    if (target.closest('button')) return;
-    onViewDetails?.(movie);
-  };
-
-  const isHero = variant === 'hero';
-  const isCompact = variant === 'compact';
-  
-  const cardClasses = cn(
-    'group relative rounded-xl overflow-hidden transition-transform duration-200 ease-out',
-    'hover:-translate-y-1 hover:scale-[1.02]',
-    isHero 
-      ? 'w-[190px] h-[285px] flex-shrink-0' 
-      : isCompact
-        ? 'w-[150px] h-[225px] flex-shrink-0'
-        : 'aspect-[2/3]',
-    onViewDetails && 'cursor-pointer'
-  );
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      onViewDetails?.(movie);
-    }
+    run(onDelete);
   };
 
   return (
-    <div
-      className={cardClasses}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      style={{
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-        background: 'rgba(26, 26, 26, 0.6)',
-      }}
-      tabIndex={onViewDetails ? 0 : undefined}
-      role={onViewDetails ? 'button' : undefined}
-      aria-label={`${movie.title}${movie.media_type === 'series' ? ' (Series)' : ''}, ${movie.genre}${movie.user_rating ? `, rated ${movie.user_rating} stars` : ''}`}
-    >
-      {/* Poster Image */}
-      <TmdbImage
-        path={movie.poster_path}
-        alt={movie.title}
-        variant="poster"
-        fill
-        className="object-cover"
-        sizes={isHero ? '180px' : isCompact ? '140px' : '(max-width: 640px) 33vw, (max-width: 1024px) 20vw, 14vw'}
-        priority={priority}
-        mediaType={movie.media_type === 'series' ? 'series' : 'movie'}
-      />
+    <article className="group min-w-0">
+      <div className="rim relative aspect-[2/3] overflow-hidden rounded-[10px] bg-bg-secondary shadow-[0_10px_24px_rgba(0,0,0,0.45)]">
+        <TmdbImage
+          path={movie.poster_path}
+          alt=""
+          variant="poster"
+          fill
+          className="transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+          sizes="(max-width: 640px) 45vw, 220px"
+          priority={priority}
+          mediaType={movie.media_type}
+          fallback={<PosterFallback title={movie.title} />}
+        />
 
-      {/* Media type badge */}
-      {movie.media_type === 'series' && (
-        <div className={cn(
-          "absolute top-1.5 left-1.5 px-1.5 py-0.5 font-medium glass rounded text-text-primary",
-          isCompact ? "text-[10px]" : "text-xs"
-        )}>
-          Series
-        </div>
-      )}
+        {/* Light sliding across the glass */}
+        <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-500 ease-out group-hover:translate-x-full" />
 
-      {/* Favorite indicator (always visible if favorited) */}
-      {movie.is_favorite && (
-        <div className="absolute top-1.5 right-1.5 group-hover:opacity-0 transition-opacity">
-          <Heart size={isCompact ? 12 : 16} className="fill-white text-white" />
-        </div>
-      )}
+        <button
+          type="button"
+          onClick={() => onViewDetails?.(movie)}
+          aria-label={`${movie.title}, view details`}
+          className="absolute inset-0 rounded-[10px] focus-visible:-outline-offset-2"
+        />
 
-      {/* Hover overlay - CSS transition instead of framer-motion */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
-        style={{
-          background: 'linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.6) 40%, rgba(0, 0, 0, 0.2) 70%, transparent 100%)',
-        }}
-      >
-        {/* Content at bottom */}
-        <div className={cn("absolute bottom-0 left-0 right-0", isCompact ? "p-2" : "p-3")}>
-          {/* Custom category badge */}
-          {movie.custom_category && !isCompact && (
-            <span className="inline-block px-2 py-0.5 mb-1 text-[10px] font-medium glass-subtle rounded-full text-text-primary">
-              {movie.custom_category}
-            </span>
-          )}
-          
-          {/* Title */}
-          <p className={cn("text-white font-medium truncate", isCompact ? "text-xs" : "text-sm")}>{movie.title}</p>
-          
-          {/* Genre & Date */}
-          <p className={cn("text-white/70", isCompact ? "text-[10px]" : "text-xs")}>{movie.genre}</p>
-          {!isCompact && <p className="text-white/50 text-xs">{movie.watched_date}</p>}
+        {movie.media_type === 'series' && (
+          <span className="glass pointer-events-none absolute left-2 top-2 rounded-full px-2 py-0.5 text-xs font-medium">
+            Series
+          </span>
+        )}
 
-          {/* Rating */}
-          <div className={isCompact ? "mt-1" : "mt-2"}>
-            <StarRating
-              rating={movie.user_rating}
-              onRatingChange={isAdmin ? handleRatingChange : undefined}
-              readOnly={!isAdmin}
-              size={isCompact ? "xs" : "sm"}
-            />
-          </div>
-        </div>
-
-        {/* Action buttons (top right) - only for admin */}
-        {isAdmin && (
-          <div className="absolute top-1.5 right-1.5 flex gap-0.5">
-            {/* Favorite toggle */}
+        <div className="absolute right-2 top-2 z-[2] flex gap-1.5">
+          {isAdmin && (
             <button
-              onClick={handleToggleFavorite}
-              disabled={isFavoriting}
-              className={cn(
-                'p-1.5 rounded-full glass transition-colors disabled:opacity-50',
-                movie.is_favorite 
-                  ? 'text-white hover:bg-white/20' 
-                  : 'text-white/80 hover:text-white'
-              )}
-              aria-label={movie.is_favorite ? 'Remove from favorites' : 'Add to favorites'}
+              type="button"
+              onClick={handleDelete}
+              disabled={isBusy}
+              aria-label={`Delete ${movie.title}`}
+              className="glass flex size-8 items-center justify-center rounded-full opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
             >
-              <Heart 
-                size={isCompact ? 12 : 14} 
-                className={movie.is_favorite ? 'fill-current' : ''} 
-              />
+              <Trash2 size={14} />
             </button>
-
-            {/* Delete button */}
-            {onDelete && (
-              <button
-                onClick={handleDelete}
-                disabled={isDeleting}
-                className="p-1.5 rounded-full glass text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-50"
-                aria-label="Delete"
+          )}
+          {isAdmin ? (
+            <button
+              type="button"
+              onClick={() => run(onToggleFavorite)}
+              disabled={isBusy}
+              aria-pressed={movie.is_favorite}
+              aria-label={`Favorite ${movie.title}`}
+              className={cn(
+                'glass flex size-8 items-center justify-center rounded-full transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
+                !movie.is_favorite && 'opacity-0'
+              )}
+            >
+              <Heart size={14} className={movie.is_favorite ? 'fill-current' : ''} />
+            </button>
+          ) : (
+            movie.is_favorite && (
+              <span
+                role="img"
+                aria-label="Favorite"
+                className="glass pointer-events-none flex size-7 items-center justify-center rounded-full"
               >
-                <Trash2 size={isCompact ? 12 : 14} />
-              </button>
-            )}
-          </div>
+                <Heart size={12} className="fill-current" />
+              </span>
+            )
+          )}
+        </div>
+      </div>
+
+      <h3 className="mt-3 truncate text-[15px] font-medium leading-5" title={movie.title}>
+        {movie.title}
+      </h3>
+      <div className="mt-1 flex h-6 items-center justify-between gap-2 text-[13px] text-text-secondary">
+        <time dateTime={movie.watched_date} className="truncate">
+          {formatWatchedDate(movie.watched_date)}
+        </time>
+        {(movie.user_rating !== null || isAdmin) && (
+          <StarRating
+            rating={movie.user_rating}
+            onRatingChange={onRatingChange && ((rating) => onRatingChange(movie.id, rating))}
+            readOnly={!isAdmin}
+            size="xs"
+            className="shrink-0"
+          />
         )}
       </div>
-    </div>
+    </article>
   );
 });
+
+export function PosterFallback({ title }: { title: string }) {
+  return (
+    <div className="flex h-full w-full items-end bg-gradient-to-br from-[#3a444f] via-[#151a20] to-[#262e37] p-4">
+      <span className="chrome-text line-clamp-4 text-sm leading-snug">{title}</span>
+    </div>
+  );
+}
 
 export default MovieCard;

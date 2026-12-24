@@ -3,119 +3,95 @@
 import * as React from 'react';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
 
 interface ExpandingSelectProps {
+  label: string;
   value: string;
   onValueChange: (value: string) => void;
   options: { value: string; label: string }[];
-  placeholder?: string;
   className?: string;
 }
 
 export default function ExpandingSelect({
+  label,
   value,
   onValueChange,
   options,
-  placeholder = 'Select...',
   className,
 }: ExpandingSelectProps) {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
 
-  const selectedOption = options.find(opt => opt.value === value);
+  const selectedOption = options.find((opt) => opt.value === value);
 
-  // Close on outside click
   React.useEffect(() => {
     if (!open) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
     };
-
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
+      if (event.key !== 'Escape') return;
+      // Close only this menu, not a sheet it may be inside
+      event.stopPropagation();
+      setOpen(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleEscape);
-
+    document.addEventListener('keydown', handleEscape, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleEscape);
+      document.removeEventListener('keydown', handleEscape, true);
     };
   }, [open]);
 
   return (
-    <div ref={containerRef} className={cn('relative', className)}>
-      {/* Trigger Button */}
+    <div
+      ref={containerRef}
+      className={cn('relative', className)}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={cn(
-          'glass border-glass text-text-primary text-xs',
-          'flex w-full items-center justify-between gap-1.5 rounded-md px-2 py-1.5',
-          'hover:bg-bg-tertiary/50 transition-colors',
-          'focus:outline-none focus:ring-1 focus:ring-border-focus',
-          open && 'bg-bg-tertiary/50'
-        )}
+        aria-expanded={open}
+        className={cn('field flex items-center gap-1.5 px-3.5', open && 'border-border-hover')}
       >
-        <span className="truncate">{selectedOption?.label || placeholder}</span>
-        <ChevronDownIcon 
-          className={cn(
-            'size-3 opacity-50 transition-transform shrink-0',
-            open && 'rotate-180'
-          )} 
+        <span className="text-text-muted">{label}</span>
+        <span className="truncate">{selectedOption?.label}</span>
+        <ChevronDownIcon
+          className={cn('ml-auto size-3.5 shrink-0 text-text-secondary transition-transform', open && 'rotate-180')}
         />
       </button>
 
-      {/* Dropdown - Absolute positioned to overlap content */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.95 }}
-            transition={{ duration: 0.2, ease: 'easeInOut' }}
-            className="absolute top-full left-0 right-0 mt-1 z-[9999]"
-            style={{
-              background: 'rgba(20, 20, 20, 0.95)',
-              backdropFilter: 'blur(20px) saturate(180%)',
-              WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            }}
-          >
-            <div className="border border-border-subtle rounded-md shadow-lg overflow-hidden">
-              <div className="py-0.5">
-                {options.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => {
-                      onValueChange(option.value);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1 px-2 text-xs outline-none',
-                      'text-text-primary hover:bg-bg-tertiary/50 transition-colors',
-                      'focus:bg-bg-tertiary/50',
-                      value === option.value && 'bg-bg-tertiary/30'
-                    )}
-                  >
-                    <span className="flex-1 text-left">{option.label}</span>
-                    {value === option.value && (
-                      <CheckIcon className="size-3 shrink-0" />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <div
+          role="group"
+          aria-label={label}
+          className="glass-pop animate-in fade-in slide-in-from-top-1 absolute left-0 top-full z-50 mt-2 max-h-[min(360px,60vh)] w-full min-w-44 overflow-y-auto border border-border-default p-1.5 duration-150"
+        >
+          {options.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={value === option.value}
+              onClick={() => {
+                onValueChange(option.value);
+                setOpen(false);
+              }}
+              className={cn(
+                'flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-white/10',
+                value === option.value ? 'text-text-primary' : 'text-text-secondary'
+              )}
+            >
+              <span className="flex-1">{option.label}</span>
+              {value === option.value && <CheckIcon className="size-3.5 shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

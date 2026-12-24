@@ -1,9 +1,11 @@
 import type { WatchedMovie } from './types';
 
-export interface GenreTrendDataPoint {
-  month: string; // "2025-01"
-  monthLabel: string; // "Jan 2025"
-  [genre: string]: string | number;
+export type TimeRange = 'all' | 'year';
+
+export interface MonthCount {
+  key: string; // "2025-01"
+  label: string; // "Jan 2025"
+  count: number;
 }
 
 export interface GenreCount {
@@ -11,143 +13,69 @@ export interface GenreCount {
   count: number;
 }
 
+// Rough averages used for the hours estimate
+const MOVIE_HOURS = 2;
+const SERIES_HOURS = 6; // 8 episodes of 45 minutes
+
 /**
- * Aggregate movies by genre and month for trend visualization
+ * Titles watched per month, oldest first. Months with nothing logged are kept
+ * as zeros so the time axis stays even.
  */
-export function aggregateByGenreAndMonth(
-  movies: WatchedMovie[],
-  startDate?: Date
-): GenreTrendDataPoint[] {
-  if (movies.length === 0) return [];
+export function getMonthlyActivity(movies: WatchedMovie[], range: TimeRange, now = new Date()): MonthCount[] {
+  const counts = new Map<string, number>();
+  movies.forEach((m) => {
+    const key = m.watched_date.slice(0, 7);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  if (counts.size === 0) return [];
 
-  // Filter by start date if provided
-  const filtered = startDate
-    ? movies.filter(m => new Date(m.watched_date) >= startDate)
-    : movies;
+  const keys = Array.from(counts.keys()).sort();
+  const toKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`;
+  const currentKey = toKey(now.getFullYear(), now.getMonth());
+  const first = range === 'year' ? toKey(now.getFullYear(), 0) : keys[0];
+  const last = keys[keys.length - 1] > currentKey ? keys[keys.length - 1] : currentKey;
 
-  // Create a map of month -> genre -> count
-  const monthGenreMap = new Map<string, Map<string, number>>();
-  
-  filtered.forEach(movie => {
-    const date = new Date(movie.watched_date);
-    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    
-    if (!monthGenreMap.has(monthKey)) {
-      monthGenreMap.set(monthKey, new Map());
+  const months: MonthCount[] = [];
+  let [year, month] = first.split('-').map(Number);
+  month -= 1;
+  for (let key = first; key <= last; key = toKey(year, month)) {
+    months.push({
+      key,
+      label: new Date(year, month).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+      count: counts.get(key) || 0,
+    });
+    month += 1;
+    if (month === 12) {
+      month = 0;
+      year += 1;
     }
-    
-    const genreMap = monthGenreMap.get(monthKey)!;
-    const currentCount = genreMap.get(movie.genre) || 0;
-    genreMap.set(movie.genre, currentCount + 1);
-  });
-
-  // Collect every genre that appears in any month
-  const allGenres = new Set<string>();
-  monthGenreMap.forEach((genreMap) => {
-    genreMap.forEach((_, genre) => allGenres.add(genre));
-  });
-
-  // Convert to array sorted by month, filling missing genres with 0
-  // so Recharts lines are never broken by undefined gaps.
-  const sortedMonths = Array.from(monthGenreMap.keys()).sort();
-  
-  return sortedMonths.map(month => {
-    const genreMap = monthGenreMap.get(month)!;
-    const [year, monthNum] = month.split('-');
-    const monthLabel = new Date(parseInt(year), parseInt(monthNum) - 1).toLocaleDateString('en-US', {
-      month: 'short',
-      year: 'numeric',
-    });
-
-    const dataPoint: GenreTrendDataPoint = {
-      month,
-      monthLabel,
-    };
-
-    // Set every genre — 0 if no movies that month
-    allGenres.forEach((genre) => {
-      dataPoint[genre] = genreMap.get(genre) || 0;
-    });
-
-    return dataPoint;
-  });
+  }
+  return months;
 }
 
-/**
- * Get the top N genres by total count
- */
-export function getTopGenres(movies: WatchedMovie[], limit: number = 7): string[] {
-  const genreCounts = new Map<string, number>();
-  
-  movies.forEach(movie => {
-    const currentCount = genreCounts.get(movie.genre) || 0;
-    genreCounts.set(movie.genre, currentCount + 1);
-  });
-
-  return Array.from(genreCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([genre]) => genre);
-}
-
-/**
- * Get genre statistics
- */
 export function getGenreStats(movies: WatchedMovie[]): GenreCount[] {
-  const genreCounts = new Map<string, number>();
-  
-  movies.forEach(movie => {
-    const currentCount = genreCounts.get(movie.genre) || 0;
-    genreCounts.set(movie.genre, currentCount + 1);
-  });
+  const counts = new Map<string, number>();
+  movies.forEach((m) => counts.set(m.genre, (counts.get(m.genre) || 0) + 1));
 
-  return Array.from(genreCounts.entries())
-    .map(([genre, count]) => ({ genre, count }))
-    .sort((a, b) => b.count - a.count);
+  return Array.from(counts, ([genre, count]) => ({ genre, count })).sort(
+    (a, b) => b.count - a.count || a.genre.localeCompare(b.genre)
+  );
 }
 
-/**
- * Get quick stats for the analytics panel
- */
-export function getQuickStats(movies: WatchedMovie[]) {
-  const totalMovies = movies.filter(m => m.media_type === 'movie').length;
-  const totalSeries = movies.filter(m => m.media_type === 'series').length;
-  const ratedMovies = movies.filter(m => m.user_rating !== null);
-  const avgRating = ratedMovies.length > 0
-    ? ratedMovies.reduce((sum, m) => sum + (m.user_rating || 0), 0) / ratedMovies.length
-    : null;
-  const favoriteCount = movies.filter(m => m.is_favorite).length;
+export function getQuickStats(movies: WatchedMovie[], now = new Date()) {
+  const films = movies.filter((m) => m.media_type === 'movie').length;
+  const series = movies.length - films;
+  const rated = movies.filter((m) => m.user_rating !== null);
+  const year = String(now.getFullYear());
 
   return {
-    totalMovies,
-    totalSeries,
-    totalItems: movies.length,
-    avgRating: avgRating ? Math.round(avgRating * 10) / 10 : null,
-    favoriteCount,
+    total: movies.length,
+    films,
+    series,
+    hours: films * MOVIE_HOURS + series * SERIES_HOURS,
+    avgRating: rated.length
+      ? (rated.reduce((sum, m) => sum + (m.user_rating || 0), 0) / rated.length).toFixed(1)
+      : null,
+    thisYear: movies.filter((m) => m.watched_date.startsWith(year)).length,
   };
-}
-
-/**
- * Get start date for "This Year" filter
- */
-export function getThisYearStartDate(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), 0, 1);
-}
-
-/**
- * Chart color palette - Grayscale
- */
-export const CHART_COLORS = [
-  '#ffffff', // White
-  '#c0c0c0', // Light gray
-  '#909090', // Medium gray
-  '#707070', // Gray
-  '#606060', // Darker gray
-  '#505050', // Dark gray
-  '#404040', // Very dark gray
-];
-
-export function getChartColor(index: number): string {
-  return CHART_COLORS[index % CHART_COLORS.length];
 }
