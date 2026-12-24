@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Michroma, Saira } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/providers/QueryProvider";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const saira = Saira({
+  variable: "--font-saira",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const michroma = Michroma({
+  variable: "--font-michroma",
+  subsets: ["latin"],
+  weight: "400",
   display: "swap",
 });
 
@@ -21,10 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${poppins.variable} antialiased`}
-      >
+    <html lang="en" className={`${saira.variable} ${michroma.variable}`}>
+      <body>
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

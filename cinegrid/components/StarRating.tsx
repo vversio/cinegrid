@@ -13,18 +13,17 @@ interface StarRatingProps {
 }
 
 const sizeMap = {
-  xs: 10,
-  sm: 12,
-  md: 16,
-  lg: 20,
+  xs: 11,
+  sm: 13,
+  md: 18,
+  lg: 22,
 };
 
-/**
- * PERFORMANCE OPTIMIZED:
- * - Removed framer-motion (was creating 5 motion.button per card = 500+ for 100 movies)
- * - Uses CSS transitions instead
- * - Wrapped in React.memo
- */
+const STARS = [1, 2, 3, 4, 5];
+
+const starClass = (filled: boolean) =>
+  filled ? 'fill-[#e6edf4] text-[#e6edf4]' : 'fill-white/15 text-transparent';
+
 const StarRating = memo(function StarRating({
   rating,
   onRatingChange,
@@ -33,47 +32,39 @@ const StarRating = memo(function StarRating({
   className,
 }: StarRatingProps) {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
-  const displayRating = hoverRating ?? rating ?? 0;
   const starSize = sizeMap[size];
 
-  const handleClick = (starIndex: number) => {
-    if (readOnly || !onRatingChange) return;
-    onRatingChange(starIndex);
-  };
+  if (readOnly || !onRatingChange) {
+    return (
+      <span
+        role="img"
+        aria-label={rating ? `Rated ${rating} out of 5` : 'Not rated'}
+        className={cn('inline-flex gap-px', className)}
+      >
+        {STARS.map((star) => (
+          <Star key={star} size={starSize} className={starClass(star <= (rating ?? 0))} />
+        ))}
+      </span>
+    );
+  }
+
+  const displayRating = hoverRating ?? rating ?? 0;
 
   return (
-    <div 
-      className={cn('flex gap-0.5', className)}
-      onMouseLeave={() => !readOnly && setHoverRating(null)}
-    >
-      {[1, 2, 3, 4, 5].map((star) => {
-        const isFilled = star <= displayRating;
-
-        return (
-          <button
-            key={star}
-            type="button"
-            disabled={readOnly}
-            onClick={() => handleClick(star)}
-            onMouseEnter={() => !readOnly && setHoverRating(star)}
-            className={cn(
-              'transition-transform duration-150 focus:outline-none',
-              readOnly ? 'cursor-default' : 'cursor-pointer hover:scale-110'
-            )}
-          >
-            <Star
-              size={starSize}
-              className={cn(
-                'transition-colors duration-150',
-                isFilled 
-                  ? 'fill-white text-white' 
-                  : 'fill-transparent text-text-muted'
-              )}
-            />
-          </button>
-        );
-      })}
-    </div>
+    <span className={cn('inline-flex', className)} onMouseLeave={() => setHoverRating(null)}>
+      {STARS.map((star) => (
+        <button
+          key={star}
+          type="button"
+          onClick={() => onRatingChange(star)}
+          onMouseEnter={() => setHoverRating(star)}
+          aria-label={`Rate ${star} out of 5`}
+          className="rounded-sm px-px py-1"
+        >
+          <Star size={starSize} className={starClass(star <= displayRating)} />
+        </button>
+      ))}
+    </span>
   );
 });
 

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import TmdbImage from '@/components/TmdbImage';
 import { X, Star, Clock, Calendar } from 'lucide-react';
 import StarRating from '@/components/StarRating';
+import { formatWatchedDate } from '@/lib/utils';
 import type { WatchedMovie, MediaType } from '@/lib/types';
 
 interface TMDBDetails {
@@ -103,7 +104,7 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="fixed inset-4 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:max-w-2xl md:w-full max-h-[90vh] overflow-y-auto rounded-xl glass border border-border-subtle z-50"
+            className="fixed inset-4 md:inset-auto md:left-1/2 md:top-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:max-w-2xl md:w-full max-h-[90vh] overflow-y-auto glass-pop border border-border-default z-50"
           >
             {/* Close button */}
             <button
@@ -127,7 +128,7 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
                 <p className="text-red-400 mb-4">{error}</p>
                 <button
                   onClick={onClose}
-                  className="px-4 py-2 rounded-lg glass text-text-primary hover:bg-bg-tertiary/50 transition-colors"
+                  className="btn"
                 >
                   Close
                 </button>
@@ -145,10 +146,10 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
                       alt=""
                       variant="backdrop"
                       fill
-                      className="object-cover rounded-t-xl"
+                      className="object-cover "
                       priority
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-bg-primary via-bg-primary/50 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0f1318] via-[#0f1318]/50 to-transparent" />
                   </div>
                 )}
 
@@ -171,7 +172,7 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
 
                     {/* Title and meta */}
                     <div className="flex-1 min-w-0">
-                      <h2 className="text-xl font-bold text-text-primary mb-1 line-clamp-2">
+                      <h2 className="font-display text-xl leading-snug text-text-primary mb-2 line-clamp-2">
                         {movie.title}
                       </h2>
                       
@@ -229,10 +230,10 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
 
                   {/* Your watch info */}
                   <div className="mt-6 pt-4 border-t border-border-subtle">
-                    <h3 className="text-xs font-medium text-text-muted uppercase mb-2">Your Watch</h3>
+                    <h3 className="text-sm font-semibold text-text-primary mb-2">Your watch</h3>
                     <div className="flex flex-wrap items-center gap-4 text-sm">
                       <span className="text-text-secondary">
-                        Watched: {new Date(movie.watched_date).toLocaleDateString()}
+                        Watched {formatWatchedDate(movie.watched_date)}
                       </span>
                       {movie.custom_category && (
                         <span className="px-2 py-0.5 text-xs rounded-full bg-bg-tertiary/50 text-text-primary">
@@ -243,7 +244,7 @@ export default function MovieDetailsModal({ movie, isOpen, onClose, isAdmin = fa
 
                     {/* Editable rating */}
                     <div className="mt-3 flex items-center gap-3">
-                      <span className="text-xs text-text-muted">Your Rating:</span>
+                      <span className="text-xs text-text-muted">Your rating</span>
                       <StarRating
                         rating={movie.user_rating}
                         onRatingChange={

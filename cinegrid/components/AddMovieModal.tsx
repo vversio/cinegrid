@@ -114,22 +114,23 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="relative w-full max-w-md glass rounded-xl shadow-2xl border border-border-subtle max-h-[90vh] overflow-y-auto"
+            className="relative w-full max-w-lg glass-pop border border-border-default max-h-[90vh] overflow-y-auto"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-border-subtle">
-              <h2 className="text-lg font-semibold text-text-primary">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border-subtle">
+              <h2 className="font-display text-base text-text-primary">
                 Add Watched {mediaType === 'movie' ? 'Movie' : 'Series'}
               </h2>
               <button
                 onClick={handleClose}
+                aria-label="Close"
                 className="p-2 rounded-lg hover:bg-bg-tertiary/50 transition-colors"
               >
                 <X size={20} className="text-text-secondary" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-5">
               {/* Media Type Toggle */}
               <div>
                 <label className="block text-sm font-medium mb-2 text-text-primary">Media Type</label>
@@ -140,11 +141,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                       setMediaType('movie');
                       setSelectedItem(null);
                     }}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                      mediaType === 'movie'
-                        ? 'bg-text-primary text-bg-primary'
-                        : 'bg-bg-tertiary/50 text-text-secondary hover:bg-bg-tertiary'
-                    }`}
+                    className={`btn ${mediaType === 'movie' ? 'btn-chrome' : ''}`}
                   >
                     Movie
                   </button>
@@ -154,11 +151,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                       setMediaType('series');
                       setSelectedItem(null);
                     }}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                      mediaType === 'series'
-                        ? 'bg-text-primary text-bg-primary'
-                        : 'bg-bg-tertiary/50 text-text-secondary hover:bg-bg-tertiary'
-                    }`}
+                    className={`btn ${mediaType === 'series' ? 'btn-chrome' : ''}`}
                   >
                     Series
                   </button>
@@ -233,7 +226,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                     }
                   }}
                   required
-                  className="w-full px-3 py-2 rounded-lg border border-border-subtle bg-bg-tertiary/30 text-text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="field field-lg"
                 />
               </div>
 
@@ -244,7 +237,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                   value={genre}
                   onChange={(e) => setGenre(e.target.value)}
                   required
-                  className="w-full px-3 py-2 rounded-lg border border-border-subtle bg-bg-tertiary/30 text-text-primary focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="field field-lg"
                 >
                   <option value="" className="bg-bg-secondary">Select genre...</option>
                   {genreOptions.map((g) => (
@@ -284,11 +277,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                 <button
                   type="button"
                   onClick={() => setIsFavorite(!isFavorite)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
-                    isFavorite
-                      ? 'bg-white/10 text-white border border-white/30'
-                      : 'bg-bg-tertiary/30 text-text-secondary border border-border-subtle hover:bg-bg-tertiary/50'
-                  }`}
+                  className={`btn ${isFavorite ? 'btn-chrome' : ''}`}
                 >
                   <Heart size={18} className={isFavorite ? 'fill-current' : ''} />
                   {isFavorite ? 'Added to Favorites' : 'Add to Favorites'}
@@ -305,7 +294,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value)}
                   placeholder="e.g., Late Night Horror, Comfort Movies"
-                  className="w-full px-3 py-2 rounded-lg border border-border-subtle bg-bg-tertiary/30 text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="field field-lg"
                 />
               </div>
 
@@ -318,7 +307,7 @@ export default function AddMovieModal({ isOpen, onClose, onMovieAdded, mutation 
               <button
                 type="submit"
                 disabled={isSubmitting || !selectedItem}
-                className="w-full py-3 rounded-lg bg-text-primary text-bg-primary font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn btn-chrome w-full !h-11"
               >
                 {isSubmitting ? 'Adding...' : `Add ${mediaType === 'movie' ? 'Movie' : 'Series'}`}
               </button>

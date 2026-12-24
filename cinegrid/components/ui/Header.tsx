@@ -1,114 +1,73 @@
 'use client';
 
 import { useState, memo } from 'react';
-import { Menu, X, BarChart3 } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Plus, SlidersHorizontal } from 'lucide-react';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import AuthButton from '@/components/AuthButton';
 import type { User } from '@supabase/supabase-js';
 
 interface HeaderProps {
   user: User | null;
   onAuthChange: () => void;
-  onOpenAnalytics?: () => void;
-  showAnalyticsButton?: boolean;
-  filterControls?: React.ReactNode;
-  navbarFilterControls?: React.ReactNode;
+  /** Only passed when the visitor is allowed to add titles */
+  onAdd?: () => void;
+  hasActiveFilters: boolean;
+  filterControls: React.ReactNode;
+  navbarFilterControls: React.ReactNode;
 }
 
-/**
- * PERFORMANCE OPTIMIZED:
- * - Removed framer-motion animations
- * - Wrapped in React.memo
- */
-const Header = memo(function Header({ 
-  user, 
-  onAuthChange, 
-  onOpenAnalytics,
-  showAnalyticsButton = false,
+const Header = memo(function Header({
+  user,
+  onAuthChange,
+  onAdd,
+  hasActiveFilters,
   filterControls,
   navbarFilterControls,
 }: HeaderProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="hidden md:block sticky top-0 z-[100] px-3 pt-3">
-      <div 
-        className="rounded-t-2xl overflow-hidden"
-        style={{
-          background: 'rgba(20, 20, 20, 0.75)',
-        }}
-      >
-        <div className="h-14 px-5 flex items-center justify-between gap-4">
-          {/* Logo + subtext */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <h1 className="text-xl font-bold tracking-wide text-text-primary">
-              CineGrid
-            </h1>
-            <span className="hidden sm:inline text-xs text-text-muted font-normal border-l border-border-subtle pl-2">
-              Movies & series I recently watched
-            </span>
-          </div>
+    <header className="shell sticky top-0 z-40 pt-3 md:pt-4">
+      <div className="glass-bar rim flex h-14 items-center gap-3 pl-5 pr-2.5 xl:gap-6 xl:pl-7">
+        <h1 className="chrome-text text-lg leading-none">CineGrid</h1>
 
-          {/* Desktop: Filter controls in center */}
-          <div className="hidden lg:flex flex-1 justify-center">
-            {navbarFilterControls}
-          </div>
+        <div className="hidden min-w-0 flex-1 justify-center xl:flex">{navbarFilterControls}</div>
 
-          {/* Desktop: Auth button */}
-          <div className="hidden md:flex items-center flex-shrink-0">
+        <div className="ml-auto flex items-center gap-2 xl:ml-0">
+          {onAdd && (
+            <button type="button" onClick={onAdd} className="btn btn-chrome" aria-label="Log a title">
+              <Plus size={16} />
+              <span className="hidden sm:inline">Log a title</span>
+            </button>
+          )}
+          <div className="hidden xl:block">
             <AuthButton user={user} onAuthChange={onAuthChange} />
           </div>
 
-          {/* Mobile: Hamburger menu + Analytics button */}
-          <div className="flex md:hidden items-center gap-2">
-            {/* Analytics FAB for mobile */}
-            {showAnalyticsButton && onOpenAnalytics && (
-              <button
-                onClick={onOpenAnalytics}
-                className="p-2 rounded-xl hover:bg-white/10 transition-colors"
-                aria-label="Open analytics"
-              >
-                <BarChart3 size={18} className="text-text-primary" />
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <button type="button" className="btn relative xl:hidden">
+                <SlidersHorizontal size={15} />
+                Filters
+                {hasActiveFilters && (
+                  <span className="size-2 rounded-full bg-white">
+                    <span className="sr-only">active</span>
+                  </span>
+                )}
               </button>
-            )}
-
-            {/* Hamburger menu */}
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <button
-                  className="p-2 rounded-xl hover:bg-white/10 transition-colors"
-                  aria-label="Open menu"
-                >
-                  {mobileMenuOpen ? (
-                    <X size={18} className="text-text-primary" />
-                  ) : (
-                    <Menu size={18} className="text-text-primary" />
-                  )}
-                </button>
-              </SheetTrigger>
-              <SheetContent 
-                side="right" 
-                className="w-[300px] border-l-0"
-                style={{
-                  background: 'rgba(15, 15, 15, 0.85)',
-                }}
-              >
-                <div className="flex flex-col gap-4 pt-6">
-                  {/* Filter controls on mobile */}
-                  {filterControls && (
-                    <div className="pb-4 border-b border-white/10">
-                      <p className="text-xs font-semibold text-text-primary uppercase tracking-wider mb-3">Filters</p>
-                      {filterControls}
-                    </div>
-                  )}
-                  {/* Auth button */}
-                  <div>
-                    <AuthButton user={user} onAuthChange={onAuthChange} />
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              aria-describedby={undefined}
+              className="w-[320px] max-w-[88vw] gap-6 overflow-y-auto border-border-default bg-[linear-gradient(180deg,#1c222b,#0b0e12_120px)] p-6"
+            >
+              <SheetTitle className="text-base font-semibold text-text-primary">Filters</SheetTitle>
+              {filterControls}
+              <div className="mt-auto border-t border-border-subtle pt-6">
+                <AuthButton user={user} onAuthChange={onAuthChange} />
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
     </header>

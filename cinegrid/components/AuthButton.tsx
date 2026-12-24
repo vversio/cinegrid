@@ -62,72 +62,51 @@ export default function AuthButton({ user, onAuthChange }: AuthButtonProps) {
 
   if (user && isAdmin) {
     return (
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-text-secondary truncate max-w-[150px]">
-          {user.email}
-        </span>
-        <button
-          onClick={handleSignOut}
-          disabled={isLoading}
-          className="px-3 py-1.5 text-sm rounded-md glass border border-border-subtle hover:bg-bg-tertiary/50 transition-colors disabled:opacity-50 text-text-primary"
-        >
-          {isLoading ? '...' : 'Sign Out'}
-        </button>
-      </div>
+      <button type="button" onClick={handleSignOut} disabled={isLoading} title={user.email} className="btn">
+        {isLoading ? 'Signing out' : 'Sign out'}
+      </button>
     );
   }
 
-  if (showForm) {
-    return (
-      <form onSubmit={handleSubmit} className="flex items-center gap-2">
-        <input
-          type="email"
-          placeholder="Admin Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="px-3 py-1.5 text-sm rounded-md border border-border-subtle bg-bg-tertiary/30 text-text-primary placeholder:text-text-muted w-40 focus:outline-none focus:ring-2 focus:ring-border-focus"
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={6}
-          className="px-3 py-1.5 text-sm rounded-md border border-border-subtle bg-bg-tertiary/30 text-text-primary placeholder:text-text-muted w-32 focus:outline-none focus:ring-2 focus:ring-border-focus"
-        />
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="px-3 py-1.5 text-sm rounded-md bg-text-primary text-bg-primary hover:opacity-90 transition-opacity disabled:opacity-50"
-        >
-          {isLoading ? '...' : 'Sign In'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setShowForm(false);
-            setEmail('');
-            setPassword('');
-            setError('');
-          }}
-          className="text-text-secondary hover:text-text-primary"
-        >
-          x
-        </button>
-        {error && <span className="text-xs text-red-400">{error}</span>}
-      </form>
-    );
-  }
-
-  // Only show admin button if not authenticated
   return (
-    <button
-      onClick={() => setShowForm(true)}
-      className="px-4 py-1.5 text-sm rounded-md glass border border-border-subtle text-text-primary hover:bg-bg-tertiary/50 transition-colors"
-    >
-      by vversio
-    </button>
+    <div className="relative">
+      <button type="button" onClick={() => setShowForm(!showForm)} aria-expanded={showForm} className="btn">
+        by vversio
+      </button>
+
+      {/* Drops out of the header on desktop, sits inline in the mobile sheet */}
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="mt-4 flex flex-col gap-3 xl:rounded-[14px] xl:bg-[#11161c] xl:shadow-2xl xl:absolute xl:right-0 xl:top-full xl:w-72 xl:border xl:border-border-default xl:p-4"
+        >
+          <input
+            type="email"
+            aria-label="Admin email"
+            placeholder="Admin email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="field field-lg"
+          />
+          <input
+            type="password"
+            aria-label="Password"
+            placeholder="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={6}
+            className="field field-lg"
+          />
+          {error && <p className="text-sm text-red-400">{error}</p>}
+          <button type="submit" disabled={isLoading} className="btn btn-chrome !h-11">
+            {isLoading ? 'Signing in' : 'Sign in'}
+          </button>
+        </form>
+      )}
+    </div>
   );
 }

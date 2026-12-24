@@ -63,7 +63,7 @@ export default function TmdbImage({
   const defaultFallback = (
     <div
       className={cn(
-        'flex flex-col items-center justify-center bg-bg-tertiary/50 text-text-muted',
+        'flex h-full w-full flex-col items-center justify-center gap-1 bg-bg-tertiary px-3 text-text-secondary',
         className
       )}
       aria-hidden
@@ -73,7 +73,7 @@ export default function TmdbImage({
       ) : (
         <Film size={variant === 'thumbnail' ? 20 : 28} className="opacity-50 mb-1" />
       )}
-      <span className={cn('text-center line-clamp-2', variant === 'thumbnail' ? 'text-[10px]' : 'text-xs')}>
+      <span className={cn('text-center line-clamp-2', variant === 'thumbnail' ? 'text-[10px]' : 'text-[13px]')}>
         {alt || 'No image'}
       </span>
     </div>
@@ -100,6 +100,7 @@ export default function TmdbImage({
       <Image
         src={src}
         alt={alt}
+        draggable={false}
         fill={fill}
         width={!fill ? width : undefined}
         height={!fill ? height : undefined}

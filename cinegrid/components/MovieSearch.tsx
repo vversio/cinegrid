@@ -74,7 +74,7 @@ export default function MovieSearch({ onSelect, mediaType = 'movie' }: MovieSear
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => results.length > 0 && setShowResults(true)}
           placeholder={`Search for a ${mediaType}...`}
-          className="w-full pl-10 pr-10 py-3 rounded-lg border border-border-subtle bg-bg-tertiary/30 text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-focus"
+          className="field field-lg !px-10"
         />
         {isLoading && (
           <Loader2 size={18} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-primary animate-spin" />
@@ -82,7 +82,7 @@ export default function MovieSearch({ onSelect, mediaType = 'movie' }: MovieSear
       </div>
       
       {showResults && results.length > 0 && (
-        <div className="absolute z-50 w-full mt-2 bg-bg-secondary border border-border-subtle rounded-lg shadow-lg max-h-96 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-2 glass-pop border border-border-default max-h-96 overflow-y-auto">
           {results.map((item) => {
             const title = 'title' in item ? item.title : item.name;
             const date = 'release_date' in item ? item.release_date : item.first_air_date;

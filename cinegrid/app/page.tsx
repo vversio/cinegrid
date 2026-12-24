@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import dynamic from 'next/dynamic';
-import { Plus } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
 import type { WatchedMovie } from '@/lib/types';
@@ -10,21 +9,10 @@ import type { User } from '@supabase/supabase-js';
 
 import BackgroundEffect from '@/components/ui/BackgroundEffect';
 import Header from '@/components/ui/Header';
-import AnalyticsPanel from '@/components/ui/AnalyticsPanel';
-import MobileAnalyticsDrawer, { AnalyticsFAB } from '@/components/ui/MobileAnalyticsDrawer';
 import FilterControls from '@/components/ui/FilterControls';
 import FavoritesCarousel from '@/components/FavoritesCarousel';
 import MovieCard from '@/components/MovieCard';
-
-// Lazy load heavy analytics components (recharts is ~50KB)
-const GenreTrendChart = dynamic(() => import('@/components/GenreTrendChart'), {
-  loading: () => <div className="h-[300px] shimmer rounded-lg" />,
-  ssr: false,
-});
-const StatisticsPanel = dynamic(() => import('@/components/StatisticsPanel'), {
-  loading: () => <div className="h-[150px] shimmer rounded-lg" />,
-  ssr: false,
-});
+import StatisticsPanel from '@/components/StatisticsPanel';
 import { useFilters, applyFilters, getUniqueGenres } from '@/hooks/useFilters';
 import { useMovies, useFavorites } from '@/hooks/useMovies';
 import { useAddMovie, useDeleteMovie, useToggleFavorite, useUpdateRating } from '@/hooks/useMovieMutations';
@@ -43,7 +31,6 @@ function HomeContent() {
   const [user, setUser] = useState<User | null>(null);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [mobileAnalyticsOpen, setMobileAnalyticsOpen] = useState(false);
   const [selectedMovie, setSelectedMovie] = useState<WatchedMovie | null>(null);
 
   const { filterState, updateFilters, clearFilters, hasActiveFilters } = useFilters();
@@ -159,170 +146,122 @@ function HomeContent() {
     />
   ), [filterState, availableGenres, updateFilters, clearFilters, hasActiveFilters]);
 
-  // Analytics content for sidebar
-  const analyticsContent = (
-    <div className="space-y-4">
-      <StatisticsPanel movies={movies} isLoading={isLoading} />
-      <GenreTrendChart movies={movies} isLoading={isLoading} />
-    </div>
+  const handleGenreSelect = useCallback(
+    (genre: string | null) => updateFilters({ genres: genre ? [genre] : [] }),
+    [updateFilters]
   );
 
-  // Main content (favorites + grid)
-  const mainContent = (
-    <div className="p-3 lg:p-4">
-      {/* Favorites Carousel - now with filters applied */}
-      <FavoritesCarousel
-        favorites={filteredFavorites}
-        isAdmin={isAdminUser}
-        isLoading={isLoading}
-        onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
-        onRatingChange={isAdminUser ? handleRatingChange : undefined}
-        onDelete={isAdminUser ? handleDelete : undefined}
-        onViewDetails={setSelectedMovie}
-      />
+  const openAddModal = useCallback(() => setIsModalOpen(true), []);
 
-      {/* Movie Grid */}
-        <div 
-          className="rounded-xl p-4"
-          style={{
-            background: 'rgba(20, 20, 20, 0.35)',
-          }}
-        >
-        {/* Grid header with count */}
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base font-semibold text-text-primary">
-            {hasActiveFilters ? 'Filtered Results' : 'Recently Added'}
-            <span className="text-xs text-text-secondary ml-2 font-normal">
-              {filteredMovies.length} {filteredMovies.length === 1 ? 'item' : 'items'}
-            </span>
-          </h2>
-        </div>
-
-        {/* Grid */}
-        {moviesError ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <p className="text-red-400 text-sm">Failed to load movies. Please refresh the page.</p>
-          </div>
-        ) : filteredMovies.length > 0 ? (
-          /* PERF: Removed staggered motion.div wrappers - they caused 100+ concurrent animations */
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-            {filteredMovies.map((movie, index) => (
-              <MovieCard
-                key={movie.id}
-                movie={movie}
-                isAdmin={isAdminUser}
-                onDelete={isAdminUser ? handleDelete : undefined}
-                onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
-                onRatingChange={isAdminUser ? handleRatingChange : undefined}
-                onViewDetails={setSelectedMovie}
-                priority={index < 8}
-                variant="compact"
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-12 h-12 rounded-full bg-bg-tertiary/50 flex items-center justify-center mb-3">
-              <span className="text-lg opacity-50">[ ]</span>
-            </div>
-            <p className="text-text-secondary text-sm">
-              {hasActiveFilters ? 'No movies match your filters' : 'No movies or series yet'}
-            </p>
-            {hasActiveFilters && (
-              <button
-                onClick={clearFilters}
-                className="mt-3 px-3 py-1.5 text-xs text-text-primary hover:text-text-primary transition-colors"
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  const libraryTitle = hasActiveFilters ? 'Filtered results' : 'Recently watched';
 
   return (
-    <div className="h-screen flex flex-col text-text-primary relative overflow-hidden">
+    <div className="relative min-h-dvh text-text-primary">
       <BackgroundEffect />
-      <Toaster 
-        position="top-right" 
+      <Toaster
+        position="bottom-center"
         toastOptions={{
           style: {
-            background: '#1a1a1a',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-            color: '#ffffff',
+            background: '#151a20',
+            border: '1px solid var(--border-default)',
+            color: 'var(--text-primary)',
           },
         }}
       />
 
-      {/* Header - top of the encapsulated frame */}
       <Header
         user={user}
         onAuthChange={handleAuthChange}
-        onOpenAnalytics={() => setMobileAnalyticsOpen(true)}
-        showAnalyticsButton={true}
+        onAdd={isAdminUser ? openAddModal : undefined}
+        hasActiveFilters={hasActiveFilters}
         filterControls={mobileFilterControls}
         navbarFilterControls={navbarFilterControls}
       />
 
-      {/* Main layout with analytics sidebar */}
-      <main className="flex-1 relative z-10 overflow-hidden">
-        {isLoading ? (
-          <div className="h-full px-3 pb-3">
-            <div 
-              className="h-full rounded-b-2xl flex items-center justify-center"
-              style={{ background: 'rgba(20, 20, 20, 0.7)' }}
-            >
-              <div className="flex flex-col items-center gap-4">
-                <div className="w-12 h-12 rounded-full border-2 border-text-primary/30 border-t-text-primary animate-spin" />
-                <p className="text-text-secondary text-sm">Loading your collection...</p>
-              </div>
+      <main className="shell relative z-10 pb-[var(--gutter)] pt-4 md:pt-6">
+        <FavoritesCarousel
+          favorites={filteredFavorites}
+          isAdmin={isAdminUser}
+          isLoading={isLoading}
+          isFiltered={hasActiveFilters}
+          onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
+          onRatingChange={isAdminUser ? handleRatingChange : undefined}
+          onViewDetails={setSelectedMovie}
+        />
+
+        {/* One sheet of glass: the readout and the library share its edges */}
+        <div className="glass-sheet rim mt-5">
+          <StatisticsPanel
+            movies={movies}
+            isLoading={isLoading}
+            activeGenre={filterState.genres[0]}
+            onGenreSelect={handleGenreSelect}
+          />
+
+          <section aria-labelledby="library-title" className="border-t border-border-subtle p-[var(--pad)]">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 id="library-title" className="font-display text-base">
+                {libraryTitle}
+              </h2>
+              {!isLoading && !moviesError && (
+                <p className="text-sm text-text-secondary">
+                  {filteredMovies.length} {filteredMovies.length === 1 ? 'title' : 'titles'}
+                </p>
+              )}
             </div>
-          </div>
-        ) : (
-          <AnalyticsPanel
-            mainContent={mainContent}
-          >
-            {analyticsContent}
-          </AnalyticsPanel>
-        )}
 
-        {/* Mobile Analytics Drawer */}
-        <MobileAnalyticsDrawer
-          open={mobileAnalyticsOpen}
-          onOpenChange={setMobileAnalyticsOpen}
-        >
-          {analyticsContent}
-        </MobileAnalyticsDrawer>
-
-        {/* Mobile Analytics FAB - only on smaller screens */}
-        <div className="lg:hidden">
-          <AnalyticsFAB onClick={() => setMobileAnalyticsOpen(true)} />
+            {moviesError ? (
+              <p className="py-16 text-center text-sm text-red-300">
+                The collection could not be loaded. Refresh the page to try again.
+              </p>
+            ) : isLoading || filteredMovies.length > 0 ? (
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-x-6 md:gap-y-8">
+                {isLoading
+                  ? Array.from({ length: 12 }, (_, i) => (
+                      <div key={i} className="shimmer aspect-[2/3] rounded-[10px]" />
+                    ))
+                  : filteredMovies.map((movie, index) => (
+                      <MovieCard
+                        key={movie.id}
+                        movie={movie}
+                        isAdmin={isAdminUser}
+                        onDelete={isAdminUser ? handleDelete : undefined}
+                        onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
+                        onRatingChange={isAdminUser ? handleRatingChange : undefined}
+                        onViewDetails={setSelectedMovie}
+                        priority={index < 8}
+                      />
+                    ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-4 py-16 text-center text-text-secondary">
+                <p>{hasActiveFilters ? 'Nothing matches these filters.' : 'Nothing logged yet.'}</p>
+                {hasActiveFilters ? (
+                  <button type="button" onClick={clearFilters} className="btn text-text-primary">
+                    Clear filters
+                  </button>
+                ) : (
+                  isAdminUser && (
+                    <button type="button" onClick={openAddModal} className="btn btn-chrome">
+                      Log your first title
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+          </section>
         </div>
       </main>
 
-      {/* Floating add button - only show for admin */}
       {isAdminUser && (
-        <>
-          <button
-            onClick={() => setIsModalOpen(true)}
-            className="fixed bottom-6 right-6 w-12 h-12 rounded-full glass border border-border-subtle flex items-center justify-center z-30 hover:bg-white/10 hover:scale-105 active:scale-95 transition-all"
-            aria-label="Add movie or series"
-          >
-            <Plus size={20} className="text-text-primary" />
-          </button>
-
-          <AddMovieModal
-            isOpen={isModalOpen}
-            onClose={() => setIsModalOpen(false)}
-            onMovieAdded={handleMovieAdded}
-            mutation={addMovieMutation}
-          />
-        </>
+        <AddMovieModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onMovieAdded={handleMovieAdded}
+          mutation={addMovieMutation}
+        />
       )}
 
-      {/* Movie Details Modal */}
       <MovieDetailsModal
         movie={selectedMovie}
         isOpen={!!selectedMovie}
