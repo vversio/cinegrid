@@ -1,29 +1,21 @@
-import { supabase } from './supabaseClient';
+import { getSupabase, readTable } from './supabaseClient';
 import type { WatchedMovie, NewWatchedMovie } from './types';
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || '';
 
 export async function isAdmin(): Promise<boolean> {
+  const supabase = await getSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !user.email) return false;
   return user.email === ADMIN_EMAIL;
 }
 
-export async function getWatchedMovies(): Promise<WatchedMovie[]> {
-  const { data, error } = await supabase
-    .from('watched_movies')
-    .select('*')
-    .order('watched_date', { ascending: false });
-
-  if (error) {
-    console.error('Error fetching watched movies:', error);
-    throw error;
-  }
-
-  return data || [];
+export function getWatchedMovies(): Promise<WatchedMovie[]> {
+  return readTable<WatchedMovie>('watched_movies?select=*&order=watched_date.desc');
 }
 
 export async function addWatchedMovie(movie: NewWatchedMovie): Promise<WatchedMovie> {
+  const supabase = await getSupabase();
   const admin = await isAdmin();
   
   if (!admin) {
@@ -65,6 +57,7 @@ export async function addWatchedMovie(movie: NewWatchedMovie): Promise<WatchedMo
 }
 
 export async function deleteWatchedMovie(id: string): Promise<void> {
+  const supabase = await getSupabase();
   const admin = await isAdmin();
   
   if (!admin) {
@@ -82,22 +75,8 @@ export async function deleteWatchedMovie(id: string): Promise<void> {
   }
 }
 
-export async function getFavorites(): Promise<WatchedMovie[]> {
-  const { data, error } = await supabase
-    .from('watched_movies')
-    .select('*')
-    .eq('is_favorite', true)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error('Error fetching favorites:', error);
-    throw error;
-  }
-
-  return data || [];
-}
-
 export async function toggleFavorite(id: string): Promise<boolean> {
+  const supabase = await getSupabase();
   const admin = await isAdmin();
   
   if (!admin) {
@@ -132,6 +111,7 @@ export async function toggleFavorite(id: string): Promise<boolean> {
 }
 
 export async function updateRating(id: string, rating: number | null): Promise<void> {
+  const supabase = await getSupabase();
   const admin = await isAdmin();
   
   if (!admin) {

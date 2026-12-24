@@ -1,24 +1,21 @@
-import type { Metadata } from "next";
-import { Michroma, Saira } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
 import "./globals.css";
-import QueryProvider from "@/components/providers/QueryProvider";
 
-const saira = Saira({
-  variable: "--font-saira",
+// One variable font covers everything from body text to the extended titles
+const archivo = Archivo({
   subsets: ["latin"],
-  display: "swap",
-});
-
-const michroma = Michroma({
-  variable: "--font-michroma",
-  subsets: ["latin"],
-  weight: "400",
+  axes: ["wdth"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "CineGrid - Track Your Movies",
-  description: "Track your watched movies and visualize your viewing patterns over time.",
+  description: "A log of watched movies and series, drawn entirely in ASCII.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b090c",
 };
 
 export default function RootLayout({
@@ -27,10 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${saira.variable} ${michroma.variable}`}>
-      <body>
-        <QueryProvider>{children}</QueryProvider>
-      </body>
+    <html lang="en">
+      <body className={archivo.className}>{children}</body>
     </html>
   );
 }

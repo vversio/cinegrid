@@ -1,287 +1,185 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Toaster, toast } from 'sonner';
-import { supabase } from '@/lib/supabaseClient';
-import type { WatchedMovie } from '@/lib/types';
-import type { User } from '@supabase/supabase-js';
+import { PatternArt } from '@/components/Art';
+import Coordinate from '@/components/Coordinate';
+import Hero from '@/components/Hero';
+import Library from '@/components/Library';
+import { useAdmin } from '@/hooks/useAdmin';
+import { useCollection } from '@/hooks/useCollection';
+import { applyFilters, getUniqueGenres, useFilters } from '@/hooks/useFilters';
+import { noise } from '@/lib/glyphs';
+import type { NewWatchedMovie, WatchedMovie } from '@/lib/types';
+import { pickRandom } from '@/lib/utils';
 
-import BackgroundEffect from '@/components/ui/BackgroundEffect';
-import Header from '@/components/ui/Header';
-import FilterControls from '@/components/ui/FilterControls';
-import FavoritesCarousel from '@/components/FavoritesCarousel';
-import MovieCard from '@/components/MovieCard';
-import StatisticsPanel from '@/components/StatisticsPanel';
-import { useFilters, applyFilters, getUniqueGenres } from '@/hooks/useFilters';
-import { useMovies, useFavorites } from '@/hooks/useMovies';
-import { useAddMovie, useDeleteMovie, useToggleFavorite, useUpdateRating } from '@/hooks/useMovieMutations';
+const AddDialog = dynamic(() => import('@/components/AddDialog'));
+const DetailsDialog = dynamic(() => import('@/components/DetailsDialog'));
+const SignInDialog = dynamic(() => import('@/components/SignInDialog'));
 
-// Lazy load modals for better initial page load
-const AddMovieModal = dynamic(() => import('@/components/AddMovieModal'), {
-  loading: () => null,
-});
-const MovieDetailsModal = dynamic(() => import('@/components/MovieDetailsModal'), {
-  loading: () => null,
-});
+const DISSOLVE_RATIO = 0.1;
+const dissolve = (_x: number, y: number, i: number) => (y / DISSOLVE_RATIO) * 1.2 - 0.12 + (noise(i) - 0.5) * 0.24;
 
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || '';
-
-function HomeContent() {
-  const [user, setUser] = useState<User | null>(null);
-  const [isAdminUser, setIsAdminUser] = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedMovie, setSelectedMovie] = useState<WatchedMovie | null>(null);
-
+function Home() {
+  const { movies, favorites, status, add, remove, favorite, rate } = useCollection();
+  const { isAdmin, signIn, signOut } = useAdmin();
   const { filterState, updateFilters, clearFilters, hasActiveFilters } = useFilters();
 
-  // React Query hooks
-  const { data: movies = [], isLoading: moviesLoading, error: moviesError } = useMovies();
-  const { data: favorites = [], isLoading: favoritesLoading } = useFavorites();
-  const addMovieMutation = useAddMovie();
-  const deleteMovieMutation = useDeleteMovie();
-  const toggleFavoriteMutation = useToggleFavorite();
-  const updateRatingMutation = useUpdateRating();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [panel, setPanel] = useState<'add' | 'sign-in' | null>(null);
+  const [toast, setToast] = useState('');
 
-  const isLoading = moviesLoading || favoritesLoading;
-
-  // User management
   useEffect(() => {
-    const fetchUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      setUser(user);
-      setIsAdminUser(user?.email === ADMIN_EMAIL);
-    };
-    fetchUser();
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      const user = session?.user ?? null;
-      setUser(user);
-      setIsAdminUser(user?.email === ADMIN_EMAIL);
-    });
+  const filtered = useMemo(() => applyFilters(movies, filterState), [movies, filterState]);
+  const genres = useMemo(() => getUniqueGenres(movies), [movies]);
+  const openMovie = movies.find((m) => m.id === openId);
 
-    return () => subscription.unsubscribe();
-  }, []);
+  const open = useCallback((movie: WatchedMovie) => setOpenId(movie.id), []);
 
-  const handleAuthChange = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    setUser(user);
-    setIsAdminUser(user?.email === ADMIN_EMAIL);
+  const step = (by: 1 | -1) => {
+    // Move through what is on screen, or the whole log if the title is filtered out
+    const list = filtered.some((m) => m.id === openId) ? filtered : movies;
+    const at = list.findIndex((m) => m.id === openId);
+    setOpenId(list[(at + by + list.length) % list.length].id);
   };
 
-  // Mutation handlers - memoized to prevent child re-renders
-  const handleMovieAdded = useCallback(() => {
-    setIsModalOpen(false);
-    toast.success('Added to your collection');
-  }, []);
+  const pickOne = () => {
+    const movie = pickRandom(filtered);
+    if (movie) setOpenId(movie.id);
+  };
 
-  const handleDelete = useCallback(async (id: string) => {
-    try {
-      await deleteMovieMutation.mutateAsync(id);
-      toast.success('Removed from collection');
-    } catch {
-      toast.error('Failed to delete');
-    }
-  }, [deleteMovieMutation]);
+  const filterGenre = (genre: string | null) => {
+    updateFilters({ genres: genre ? [genre] : [] });
+    if (genre) document.getElementById('log')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
-  const handleToggleFavorite = useCallback(async (id: string) => {
-    try {
-      const result = await toggleFavoriteMutation.mutateAsync(id);
-      toast.success(result ? 'Added to favorites' : 'Removed from favorites');
-    } catch {
-      toast.error('Failed to update favorite');
-    }
-  }, [toggleFavoriteMutation]);
-
-  const handleRatingChange = useCallback(async (id: string, rating: number) => {
-    try {
-      await updateRatingMutation.mutateAsync({ id, rating });
-      toast.success('Rating updated');
-    } catch {
-      toast.error('Failed to update rating');
-    }
-  }, [updateRatingMutation]);
-
-  // Apply filters and sorting - also to favorites
-  const filteredMovies = useMemo(() => {
-    return applyFilters(movies, filterState);
-  }, [movies, filterState]);
-
-  const filteredFavorites = useMemo(() => {
-    return applyFilters(favorites, filterState);
-  }, [favorites, filterState]);
-
-  const availableGenres = useMemo(() => {
-    return getUniqueGenres(movies);
-  }, [movies]);
-
-  // Filter controls - memoized to prevent re-creation on every render
-  const navbarFilterControls = useMemo(() => (
-    <FilterControls
-      filterState={filterState}
-      availableGenres={availableGenres}
-      onSortChange={(sort) => updateFilters({ sort })}
-      onMediaTypeChange={(mediaType) => updateFilters({ mediaType })}
-      onGenreChange={(genres) => updateFilters({ genres })}
-      onMinRatingChange={(minRating) => updateFilters({ minRating })}
-      onSearchChange={(search) => updateFilters({ search })}
-      onClearFilters={clearFilters}
-      hasActiveFilters={hasActiveFilters}
-      layout="horizontal"
-    />
-  ), [filterState, availableGenres, updateFilters, clearFilters, hasActiveFilters]);
-
-  const mobileFilterControls = useMemo(() => (
-    <FilterControls
-      filterState={filterState}
-      availableGenres={availableGenres}
-      onSortChange={(sort) => updateFilters({ sort })}
-      onMediaTypeChange={(mediaType) => updateFilters({ mediaType })}
-      onGenreChange={(genres) => updateFilters({ genres })}
-      onMinRatingChange={(minRating) => updateFilters({ minRating })}
-      onSearchChange={(search) => updateFilters({ search })}
-      onClearFilters={clearFilters}
-      hasActiveFilters={hasActiveFilters}
-      layout="vertical"
-    />
-  ), [filterState, availableGenres, updateFilters, clearFilters, hasActiveFilters]);
-
-  const handleGenreSelect = useCallback(
-    (genre: string | null) => updateFilters({ genres: genre ? [genre] : [] }),
-    [updateFilters]
+  const handleRate = useCallback(
+    (movie: WatchedMovie, rating: number) => {
+      rate(movie, rating).then(
+        () => setToast('Rating saved'),
+        () => setToast('The rating could not be saved')
+      );
+    },
+    [rate]
   );
 
-  const openAddModal = useCallback(() => setIsModalOpen(true), []);
+  const handleFavorite = useCallback(
+    (movie: WatchedMovie) => {
+      favorite(movie.id).then(
+        (on) => setToast(on ? 'Added to favorites' : 'Removed from favorites'),
+        () => setToast('The favorite could not be saved')
+      );
+    },
+    [favorite]
+  );
 
-  const libraryTitle = hasActiveFilters ? 'Filtered results' : 'Recently watched';
+  const handleDelete = useCallback(
+    (movie: WatchedMovie) => {
+      if (!confirm(`Delete ${movie.title} from the log?`)) return;
+      remove(movie.id).then(
+        () => setToast(`${movie.title} deleted`),
+        () => setToast('The title could not be deleted')
+      );
+    },
+    [remove]
+  );
+
+  const handleAdd = async (movie: NewWatchedMovie) => {
+    await add(movie);
+    setToast(`${movie.title} added`);
+  };
 
   return (
-    <div className="relative min-h-dvh text-text-primary">
-      <BackgroundEffect />
-      <Toaster
-        position="bottom-center"
-        toastOptions={{
-          style: {
-            background: '#151a20',
-            border: '1px solid var(--border-default)',
-            color: 'var(--text-primary)',
-          },
-        }}
+    <>
+      <Hero
+        favorites={favorites}
+        isLoading={status === 'loading'}
+        isAdmin={isAdmin}
+        onOpen={open}
+        onRate={isAdmin ? handleRate : undefined}
+        onSignIn={() => setPanel('sign-in')}
+        onSignOut={() => signOut().catch(() => setToast('Could not sign out'))}
+        onAdd={() => setPanel('add')}
       />
 
-      <Header
-        user={user}
-        onAuthChange={handleAuthChange}
-        onAdd={isAdminUser ? openAddModal : undefined}
-        hasActiveFilters={hasActiveFilters}
-        filterControls={mobileFilterControls}
-        navbarFilterControls={navbarFilterControls}
-      />
-
-      <main className="shell relative z-10 pb-[var(--gutter)] pt-4 md:pt-6">
-        <FavoritesCarousel
-          favorites={filteredFavorites}
-          isAdmin={isAdminUser}
-          isLoading={isLoading}
-          isFiltered={hasActiveFilters}
-          onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
-          onRatingChange={isAdminUser ? handleRatingChange : undefined}
-          onViewDetails={setSelectedMovie}
-        />
-
-        {/* One sheet of glass: the readout and the library share its edges */}
-        <div className="glass-sheet rim mt-5">
-          <StatisticsPanel
-            movies={movies}
-            isLoading={isLoading}
-            activeGenre={filterState.genres[0]}
-            onGenreSelect={handleGenreSelect}
-          />
-
-          <section aria-labelledby="library-title" className="border-t border-border-subtle p-[var(--pad)]">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 id="library-title" className="font-display text-base">
-                {libraryTitle}
-              </h2>
-              {!isLoading && !moviesError && (
-                <p className="text-sm text-text-secondary">
-                  {filteredMovies.length} {filteredMovies.length === 1 ? 'title' : 'titles'}
-                </p>
-              )}
-            </div>
-
-            {moviesError ? (
-              <p className="py-16 text-center text-sm text-red-300">
-                The collection could not be loaded. Refresh the page to try again.
-              </p>
-            ) : isLoading || filteredMovies.length > 0 ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(136px,1fr))] gap-x-4 gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(168px,1fr))] md:gap-x-6 md:gap-y-8">
-                {isLoading
-                  ? Array.from({ length: 12 }, (_, i) => (
-                      <div key={i} className="shimmer aspect-[2/3] rounded-[10px]" />
-                    ))
-                  : filteredMovies.map((movie, index) => (
-                      <MovieCard
-                        key={movie.id}
-                        movie={movie}
-                        isAdmin={isAdminUser}
-                        onDelete={isAdminUser ? handleDelete : undefined}
-                        onToggleFavorite={isAdminUser ? handleToggleFavorite : undefined}
-                        onRatingChange={isAdminUser ? handleRatingChange : undefined}
-                        onViewDetails={setSelectedMovie}
-                        priority={index < 8}
-                      />
-                    ))}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-4 py-16 text-center text-text-secondary">
-                <p>{hasActiveFilters ? 'Nothing matches these filters.' : 'Nothing logged yet.'}</p>
-                {hasActiveFilters ? (
-                  <button type="button" onClick={clearFilters} className="btn text-text-primary">
-                    Clear filters
-                  </button>
-                ) : (
-                  isAdminUser && (
-                    <button type="button" onClick={openAddModal} className="btn btn-chrome">
-                      Log your first title
-                    </button>
-                  )
-                )}
-              </div>
-            )}
-          </section>
+      <main>
+        {movies.length > 0 && (
+          <Coordinate movies={movies} activeGenre={filterState.genres[0]} onGenre={filterGenre} onOpen={open} />
+        )}
+        <div className="dissolve dissolve-in">
+          <PatternArt cols={240} ratio={DISSOLVE_RATIO} pattern={dissolve} />
         </div>
+        <Library
+          movies={filtered}
+          status={status}
+          filterState={filterState}
+          genres={genres}
+          hasActiveFilters={hasActiveFilters}
+          updateFilters={updateFilters}
+          clearFilters={clearFilters}
+          onOpen={open}
+          onRandom={pickOne}
+          onAdd={isAdmin ? () => setPanel('add') : undefined}
+          onRate={isAdmin ? handleRate : undefined}
+          onFavorite={isAdmin ? handleFavorite : undefined}
+          onDelete={isAdmin ? handleDelete : undefined}
+        />
       </main>
 
-      {isAdminUser && (
-        <AddMovieModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          onMovieAdded={handleMovieAdded}
-          mutation={addMovieMutation}
+      <footer>
+        <div className="dissolve dissolve-out">
+          <PatternArt cols={240} ratio={DISSOLVE_RATIO} pattern={dissolve} />
+        </div>
+        <div className="footer-text">
+          <strong>CineGrid</strong>
+          <p>Every picture on this page is drawn from characters or dots. A log kept by vversio.</p>
+          <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </div>
+      </footer>
+
+      {openMovie && (
+        <DetailsDialog
+          movie={openMovie}
+          onClose={() => setOpenId(null)}
+          onStep={step}
+          onRate={isAdmin ? handleRate : undefined}
+          notify={setToast}
         />
       )}
+      {panel === 'add' && isAdmin && <AddDialog onClose={() => setPanel(null)} onAdd={handleAdd} />}
+      {panel === 'sign-in' && <SignInDialog onClose={() => setPanel(null)} signIn={signIn} />}
 
-      <MovieDetailsModal
-        movie={selectedMovie}
-        isOpen={!!selectedMovie}
-        onClose={() => setSelectedMovie(null)}
-        isAdmin={isAdminUser}
-        onRatingChange={isAdminUser ? handleRatingChange : undefined}
-      />
+      <Toast message={toast} />
+    </>
+  );
+}
+
+/** A popover sits in the browser's top layer, so it shows above open dialogs too. */
+function Toast({ message }: { message: string }) {
+  return (
+    <div
+      key={message}
+      role="status"
+      className="toast"
+      popover="manual"
+      ref={(el) => {
+        if (el?.isConnected && message) el.showPopover?.();
+      }}
+    >
+      {message}
     </div>
   );
 }
 
-// Wrap in Suspense for useSearchParams
-export default function Home() {
+export default function Page() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 rounded-full border-2 border-text-primary border-t-transparent animate-spin" />
-      </div>
-    }>
-      <HomeContent />
+    <Suspense>
+      <Home />
     </Suspense>
   );
 }
