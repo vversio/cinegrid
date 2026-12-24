@@ -20,3 +20,8 @@ export function todayISO(d = new Date()): string {
 export function pickRandom<T>(items: T[]): T | undefined {
   return items[Math.floor(Math.random() * items.length)];
 }
+
+/** The largest poster the site shows. The image route resizes it per use. */
+export function posterSrc(path: string): string {
+  return `https://image.tmdb.org/t/p/w500/${path.replace(/^\//, '')}`;
+}

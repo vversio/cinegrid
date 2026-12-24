@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PosterArt } from '@/components/Art';
 import Dialog from '@/components/Dialog';
+import Poster from '@/components/Poster';
 import Stars from '@/components/Stars';
-import { loadPoster, toText } from '@/lib/glyphs';
-import { useArtPrefs } from '@/lib/prefs';
 import { formatWatchedDate } from '@/lib/utils';
 import type { WatchedMovie } from '@/lib/types';
 
@@ -31,7 +29,6 @@ const cache = new Map<string, Details>();
 const formatRuntime = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
 
 export default function DetailsDialog({ movie, onClose, onStep, onRate, notify }: DetailsDialogProps) {
-  const prefs = useArtPrefs();
   const [, setLoaded] = useState('');
   const [failedId, setFailedId] = useState('');
   const details = cache.get(movie.id);
@@ -51,19 +48,10 @@ export default function DetailsDialog({ movie, onClose, onStep, onRate, notify }
     return () => abort.abort();
   }, [movie.id, movie.tmdb_id, movie.media_type]);
 
-  const copyText = async () => {
-    try {
-      await navigator.clipboard.writeText(toText(await loadPoster(movie.poster_path, 80, 1.5, 'ascii')));
-      notify('ASCII art copied');
-    } catch {
-      notify('Could not copy the art');
-    }
-  };
-
   const savePoster = async () => {
     try {
       const { downloadPoster } = await import('@/lib/poster');
-      await downloadPoster(movie, prefs);
+      await downloadPoster(movie);
       notify('Poster saved');
     } catch {
       notify('Could not make the poster');
@@ -87,7 +75,7 @@ export default function DetailsDialog({ movie, onClose, onStep, onRate, notify }
       }}
     >
       <div className="details-art">
-        <PosterArt path={movie.poster_path} title={movie.title} cols={84} tuneIn />
+        <Poster path={movie.poster_path} title={movie.title} sizes="440px" />
       </div>
       <div className="details-text">
         <h2>{movie.title}</h2>
@@ -128,11 +116,6 @@ export default function DetailsDialog({ movie, onClose, onStep, onRate, notify }
           <button type="button" className="btn btn-solid" onClick={savePoster}>
             Save as poster
           </button>
-          {movie.poster_path && (
-            <button type="button" className="btn" onClick={copyText}>
-              Copy ASCII
-            </button>
-          )}
           <button type="button" className="btn" onClick={() => onStep(-1)}>
             Previous
           </button>

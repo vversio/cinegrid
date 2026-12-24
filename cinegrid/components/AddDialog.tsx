@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { PosterArt } from '@/components/Art';
 import Dialog from '@/components/Dialog';
+import Poster from '@/components/Poster';
 import Stars from '@/components/Stars';
 import { todayISO } from '@/lib/utils';
 import { TMDB_GENRES } from '@/lib/types';
@@ -108,7 +108,7 @@ export default function AddDialog({ onClose, onAdd }: AddDialogProps) {
         {picked ? (
           <div className="picked">
             <div>
-              <PosterArt path={picked.poster_path} title={titleOf(picked)} cols={40} />
+              <Poster path={picked.poster_path} title={titleOf(picked)} sizes="96px" />
             </div>
             <p>
               <strong>{titleOf(picked)}</strong>

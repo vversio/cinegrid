@@ -11,7 +11,7 @@ const archivo = Archivo({
 
 export const metadata: Metadata = {
   title: "CineGrid - Track Your Movies",
-  description: "A log of watched movies and series, drawn entirely in ASCII.",
+  description: "A log of watched movies and series.",
 };
 
 export const viewport: Viewport = {
