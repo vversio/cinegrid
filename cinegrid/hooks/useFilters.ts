@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useTransition } from 'react';
-import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams, usePathname } from 'next/navigation';
 import type { WatchedMovie } from '@/lib/types';
 
-export type SortOption = 'recent' | 'title-asc' | 'title-desc' | 'rating-desc' | 'release-date';
+export type SortOption = 'recent' | 'title-asc' | 'title-desc' | 'rating-desc' | 'oldest';
 export type MediaFilter = 'all' | 'movie' | 'series';
 
 export interface FilterState {
@@ -17,9 +17,7 @@ export interface FilterState {
 
 export function useFilters() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
-  const [, startTransition] = useTransition();
 
   // Parse current filter state from URL
   const filterState: FilterState = useMemo(() => {
@@ -81,18 +79,14 @@ export function useFilters() {
     const queryString = params.toString();
     const newUrl = queryString ? `${pathname}?${queryString}` : pathname;
     
-    // Use startTransition to prevent Suspense from triggering
-    startTransition(() => {
-      router.replace(newUrl, { scroll: false });
-    });
-  }, [searchParams, router, pathname, startTransition]);
+    // Native history keeps the URL in sync without asking the server for anything
+    window.history.replaceState(null, '', newUrl);
+  }, [searchParams, pathname]);
 
   // Clear all filters
   const clearFilters = useCallback(() => {
-    startTransition(() => {
-      router.replace(pathname, { scroll: false });
-    });
-  }, [router, pathname, startTransition]);
+    window.history.replaceState(null, '', pathname);
+  }, [pathname]);
 
   // Check if any filters are active
   const hasActiveFilters = useMemo(() => {
@@ -147,7 +141,7 @@ export function applyFilters(movies: WatchedMovie[], filterState: FilterState): 
   // Sort
   switch (filterState.sort) {
     case 'recent':
-      result.sort((a, b) => new Date(b.watched_date).getTime() - new Date(a.watched_date).getTime());
+      result.sort((a, b) => b.watched_date.localeCompare(a.watched_date));
       break;
     case 'title-asc':
       result.sort((a, b) => a.title.localeCompare(b.title));
@@ -164,8 +158,8 @@ export function applyFilters(movies: WatchedMovie[], filterState: FilterState): 
         return b.user_rating - a.user_rating;
       });
       break;
-    case 'release-date':
-      result.sort((a, b) => new Date(b.watched_date).getTime() - new Date(a.watched_date).getTime());
+    case 'oldest':
+      result.sort((a, b) => a.watched_date.localeCompare(b.watched_date));
       break;
   }
 
